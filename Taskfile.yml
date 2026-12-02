@@ -95,7 +95,7 @@ tasks:
     desc: Check Go formatting without modifying source
     cmds:
       - |
-        set -eu
+        set -euo pipefail
         unformatted=$(git ls-files -z --cached --others --exclude-standard '*.go' | xargs -0 -r gofmt -l)
         if [ -n "$unformatted" ]; then
           printf '%s\n' "$unformatted" >&2
@@ -103,9 +103,10 @@ tasks:
         fi
 
   test:integration:
-    desc: Run integration-tagged Go tests
+    desc: Run integration-tagged Go tests and formatting gate regressions
     cmds:
       - go test -tags=integration ./...
+      - bash "{{.ROOT_DIR}}/tests/fmt-check.sh"
 
   tidy:
     desc: Run go mod tidy
