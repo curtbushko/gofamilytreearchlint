@@ -39,6 +39,12 @@ go.work.sum
 
 .trash/
 
+# Workflow engine state and execution capabilities (definitions remain tracked)
+/.workflow/engine.json
+/.workflow/engine.pending
+/.workflow/.lock/
+/.workflow/assignments/
+
 # Nix-managed config files (from golang-shared-configs flake)
 .golangci.yml
 .go-ai-lint.yml

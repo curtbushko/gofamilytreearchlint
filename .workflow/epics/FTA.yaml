@@ -1,0 +1,11 @@
+key: FTA
+issuetype: Epic
+summary: Go Family Tree Architecture linter
+description: |-
+  Human-owned Epic FTA. Scope: docs/family-tree-linter-design.md, the nine FTA-STORY YAML files, and .workflow/execution.md. The human explicitly authorized go-team delivery with a Director per Story as prerequisites permit. Unresolved material design choices remain open; no deployment, push or host activation is authorized.
+status: To Do
+acceptanceCriteria:
+- id: FTA-OUTCOME
+  description: Deliver the approved Story outcomes with real-analyzer conformance, independent review and source-bound
+    evidence; leave unresolved material contracts explicitly blocked rather than silently deciding them.
+issuelinks: []

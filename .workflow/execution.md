@@ -1,0 +1,16 @@
+# FTA authorized delivery
+
+The human owner supplied Epic key `FTA` and instructed: “Use the go-team skill to work on stories. Launch a director per story as you work through them as dependencies allow.” This authorizes delivery of the nine existing Stories and routine Sub-task preparation/publication, source commits, local Story worktrees, independent reviews and integration. It does not approve unresolved material public/security contracts, pushes, deployment or host activation.
+
+Use the installed workflow engine with `--rex` on `gamingrig`, model `openai-codex/gpt-6.1-sol`. Runtime owns Director placement; each Director owns only its Story. Each Story has one working checkout shared serially by its builders/reviewers. Keep canonical engine state under this project's `.workflow/`, outside committed source. No headless fallback, automatic uncertain-writer takeover or duplicate launch.
+
+Story YAML keys and criterion IDs remain stable. Their earlier draft/pending-scope prose records the planning state before this authorization; this record supplies execution authority without treating unresolved choices as accepted. Independent review and scenario acceptance still determine completion.
+
+## Execution preparation
+
+- Publish the Epic, nine Stories and fourteen embedded Sub-task proposals as work items, including actual producer/consumer Sub-task links. These records use the supplied `FTA` parent and existing keys.
+- Bind real root Task gates. The first builder may add the missing `fmt-check` and `test:integration` targets needed by all Go builders; this small prerequisite is serialized before ST-BIRCH's broader Taskfile work. These targets must perform actual format/integration verification, not placeholders. Preserve ordinary lint checks.
+- ST-ALDER may maintain module declarations/import identity only as required to compile its skeleton; ST-BIRCH owns the final module identity and associated mechanical import updates. No speculative package classification or CLI policy is accepted by this allowance.
+- Use existing project Go tooling without entering a shell hook that pulls or overwrites lint configuration. Ignored lint configuration may be copied unchanged into clean Story checkouts when required by existing Task commands.
+- Use a clean Story branch/worktree. Do not change another Story's checkout while its actors own it. Advance subsequent Story checkouts only from reviewed delivered prerequisite source; final shared-source integration remains source-bound and preserves reviewed commits.
+- Ask only for genuine material blockers. Keep approved work moving where existing authority permits. Open policy and public contract choices remain those recorded in the Story descriptions and design §8.

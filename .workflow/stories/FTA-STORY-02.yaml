@@ -1,0 +1,116 @@
+# Draft Story work item; publication and execution are not authorized by this file.
+key: FTA-STORY-02
+issuetype: Story
+parent: FTA
+summary: Executable positive/negative E2E scaffold
+description: |
+  Draft decomposition proposal FTA-20261201-124059 under human-owned Epic FTA.
+  Approval source for parent identity: the user explicitly supplied FTA in this conversation.
+  Source scope: docs/family-tree-linter-design.md and the user request for a skeleton first,
+  stubbed positive/negative E2E scenarios second, and completion of the design thereafter.
+  Story scope approval and unresolved design choices remain pending. To Do is not approval.
+  This file is the authoritative draft Story; no engine records, runs or Sub-tasks are published.
+
+  **Outcome:** a working fixture and assertion harness with **stubbed rule results**, plus a visible, initially unimplemented real-analysis scenario catalogue. It can detect broken plumbing without pretending to enforce FTA.
+
+  In-process end-to-end means the full harness-to-runner-to-output/assertion path; it is **not yet** real source analysis or released-binary conformance. Process tests exercise the real skeleton's honest non-success. As rule Stories land, use the real analyzer and ultimately the built CLI; do not leave release gates passing against stubs.
+
+  ## Proposed implementation Sub-tasks
+
+  | Key | Owns / input → output | Acceptance and TDD evidence | Extra reviewers |
+  |---|---|---|---|
+  | ST-CEDAR | `internal/familytree/e2e_test.go`, harness helpers, `testdata/**`, `Taskfile.yml` E2E target; ST-ALDER rule seam/ST-BIRCH runnable skeleton → scenario registry + executable harness | RED on broken assertions/setup → GREEN harness with fake rules; demonstrate S02-AC1–5, including deliberate faults. Later owners extend these files under serialized access | `security-reviewer` for subprocess/fixture isolation |
+
+  Each proposed Sub-task includes its own implementation, tests, RED/GREEN/refactor cycle,
+  candidate gates and independent review. Sub-task keys and acceptance references are preserved.
+
+  ## Dependencies and integration contracts
+
+  Proposed Sub-task edges only; not published. No whole-Story barrier is required.
+
+  Inputs required by this Story:
+  - ST-ALDER → ST-CEDAR: Compiling DTOs, runner/rule seams and explicit stub behavior; KITE additionally waits for accepted output contract
+  - ST-BIRCH → ST-CEDAR: Working process/build path
+
+  Outputs consumed elsewhere:
+  - ST-CEDAR → ST-GROVE: Real-fixture activation/assertion infrastructure
+  - ST-CEDAR → ST-HAWK: Real-fixture activation/assertion infrastructure
+  - ST-CEDAR → ST-IRIS: Real-fixture activation/assertion infrastructure
+  - ST-CEDAR → ST-JADE: Real-fixture activation/assertion infrastructure
+  - ST-CEDAR → ST-LYNX: Real-fixture activation/assertion infrastructure
+  - ST-CEDAR → ST-TERN: Real-fixture activation/assertion infrastructure
+
+  ## Ownership and parallelization
+
+  ST-ALDER owns the initial declarations only; later owners replace stubs in their named files. ST-IRIS/ST-HAWK touch `interfaces.go`: serialize those edits or split the file under the same resource. E2E registry/fixture edits, root Taskfile edits and cross-stage model changes require a single writer/integration owner at a time; independent workers must not overwrite one another's state. A contract change must update its consumers and tests and receive fresh review. Shared-path serialization is a resource constraint, not a fabricated functional dependency.
+
+  ## Common acceptance and delivery standards
+
+  Common acceptance contract (applies to every Story and Sub-task)
+
+  1. **TDD:** each implementing Sub-task owns RED → GREEN → refactor for its entire change, including unit, contract and applicable real-fixture tests. Story 2 delivers test infrastructure, not a separately completable test phase for subsequent functionality. Later Stories must add their own failing tests before implementation and activate real-checker fixture assertions.
+  2. **Observable verification:** demonstrate intended failure detection through genuine RED, pre-fix replay, or a safe targeted fault; unrelated compiler/setup failures do not count. Preserve the standard-library `testing` framework unless a concrete need justifies a change. No coverage-percentage gates.
+  3. **Candidate gates:** run repository-root `task build`, `task lint`, and `task test` on the candidate. `task test` includes unit and race tests. Add explicit root `task test:e2e` and `task lint:architecture` targets in their owning Sub-tasks; make them required once delivered. Missing tooling or gates are unverified, never implicit passes. Fix source rather than weakening lint configuration.
+  4. **Reviews:** independent `go-code-reviewer` and `go-test-reviewer` assess every Go Sub-task on the frozen candidate. Add the specialists listed per Story. Review assignments are not extra work items; reviewers do not fix the source they assess. All required reviewers must pass; a builder submission is not acceptance.
+  5. **Integration:** rerun combined checks on the integrated Story revision and assess every Story AC individually. Changed source invalidates prior candidate evidence. Keep concise current criterion/evidence mappings, not transcripts or mirrored tracker state.
+  6. **Engineering:** propagate cancellation, keep errors inspectable, preserve precise positions and deterministic identities, close resources, and test failure/recovery paths. No panic-based stubs, speculative service/repository layers, `.gitkeep`, source rewrites, auto-moves, or hard-rule suppression.
+  7. **Ownership:** the human owns Epic scope and Story approval; a Director may deliver an approved Story through its bounded Sub-tasks. This document does not launch actors, initialize a tracker, accept work, or approve open contracts.
+
+  ## Requirement coverage and observable evidence
+
+  | Local ID | Design requirement / scenarios | Story / Sub-task owners | Observable evidence |
+  |---|---|---|---|
+  | R-14 | §7 every real-analyzer fixture, exact positions; small real-project pilot | 2/9: ST-CEDAR, ST-TERN plus activating rule owners | Named scenario catalogue → no-stub conformance and pilot evidence |
+  | R-16 | User-requested skeleton, e2e ordering, concrete types/interfaces/stubs, TDD and reviewers | 1/2/all: ST-ALDER, ST-BIRCH, ST-CEDAR and every implementation owner | S01/S02 ACs; common acceptance contract and frozen independent reviews |
+
+  ## Source evidence and constraints
+
+  - The repository currently contains a greeting program and test in `cmd/`, module `temp`, Go directive `1.25.5`, and root build/lint/unit/race Task targets. There is no analyzer implementation.
+  - The design links `family-tree-architecture.md`, but that file is absent. This plan uses the rules explicitly restated in the linter design; it cannot verify additional standards from the missing document.
+  - `.golangci.yml` specifies Go `1.26.8`, unlike `go.mod`. The implementation must establish compatible tooling rather than weaken checks or claim the current versions were verified.
+  - The human supplied `FTA` as the Epic parent in this conversation. No separate PRD/Epic approval record or pre-existing requirement IDs were supplied. The `R-*` labels are proposal traceability labels, not retroactive approved requirements; Story scope and unresolved design contracts are not implicitly approved.
+
+  ## Open questions (shared references preserved)
+
+  Consequential open choices
+
+  These references are open refinements within proposal `FTA-20261201-124059`, not independently accepted decisions. Resolve only the affected contract before its dependent Sub-task; unrelated work need not stop.
+
+  | Reference | State and question | Affected work |
+  |---|---|---|
+  | 1c-a | ? Validate — design §8a: independent in-repository package classification and unclassified package behavior. A fail-closed explicit allowlist is an option, **not selected**. Directory names alone cannot confer trust. | ST-DOVE; independent-package fixtures and final self-lint |
+  | 1c-b | ? Validate — §8b: entry-point privileges, selected/multiple roots, workspace/multi-module boundary semantics. The proposed `cmd/` entry must not acquire an undocumented exemption. | ST-DOVE, ST-LYNX, ST-TERN |
+  | 1c-c | ? Validate — §8c: external tests and integration-test scope versus production boundaries. | ST-DOVE; test-package fixture activation and self-lint |
+  | 1c-d | ? Validate — §8d: generated gRPC interfaces and aliases. Generated source stays ordinary source; finalize alias identity and application/external classification. | ST-FERN, ST-HAWK |
+  | 1c-e | ◆ Decision — freeze proposed FTA001–FTA007 IDs plus malformed/unknown/unused/hard-rule-directive diagnostic IDs and severity (§8e) before publishing machine contracts. | ST-IRIS, ST-JADE, ST-KITE |
+  | 1c-f | ◆ Decision — CLI and machine-output public contract: commands/options, classification input, graph/diagnostic schema, exit statuses. The design's sample syntax is not accepted. Use an in-process runner until this is settled. Restore/provide the linked architecture document or confirm this design is the complete applicable architecture input before final conformance acceptance. | ST-LYNX, ST-MOSS, ST-TERN |
+
+  Routine choices such as helper names do not require further approval within accepted scope. Resolving these choices must update the design/decision record with actual approval evidence; this plan must not silently turn recommendations into agreements.
+
+  ## Non-goals and future scope
+
+  The design excludes source rewrites/auto-moves, a graph database, required architectural annotations, naming/style judgments and hard-rule exceptions. SSA/richer runtime call graphs and graph-consuming refactoring tools are explicitly future work, not hidden acceptance conditions. No accepted hard rule or §7 scenario is deliberately dropped. Policy-dependent scenarios remain visible pending decisions; they are not approved deferrals.
+status: To Do
+acceptanceCriteria:
+- id: S02-AC1
+  description: Fixture Go modules contain positive and negative code for every §7 case, with expected rule, severity,
+    source/target owners, file/line/column and repair path as appropriate. Architectural-negative fixtures remain
+    valid, type-checkable Go (for example, upward-import cases must not accidentally introduce an import cycle);
+    intentionally broken Go belongs in load-failure scenarios. Unresolved-policy cases are labeled pending with
+    1c references, not given guessed expected behavior.
+- id: S02-AC2
+  description: Test-only fake `Rule` implementations supply deterministic results into the production `check` seam.
+    The harness compares observable output; it does not implement duplicate architecture logic or merely assert
+    mock invocation.
+- id: S02-AC3
+  description: Controlled wrong ID, omitted diagnostic, wrong position and false-clean results each make the harness
+    fail; legal fixtures verify absence of unexpected errors. Warning-only cases are distinguishable from hard failure.
+- id: S02-AC4
+  description: '`task test:e2e` runs the scaffold and process smoke tests. Named pending real-analysis cases identify
+    their owning Story; skips are visible and cannot satisfy release acceptance. There is no production fake-rule
+    option or build.'
+- id: S02-AC5
+  description: Fixtures use isolated temporary working copies, bounded subprocess contexts, captured streams, no
+    uncontrolled network dependency, and cleanup on failures. Expected diagnostics are stored separately from fixture
+    source.
+issuelinks: []

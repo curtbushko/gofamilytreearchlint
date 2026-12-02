@@ -1,0 +1,83 @@
+key: ST-KITE
+issuetype: Sub-task
+parent: FTA-STORY-08
+summary: '`diagnostics.go`, renderer/schema tests'
+description: |
+  Authorized delivery under Epic FTA and Story FTA-STORY-08. Approval source: .workflow/execution.md and the human instruction to use go-team to deliver the Stories.
+
+  ## Owned paths and input/output
+  `diagnostics.go`, renderer/schema tests; Graph/Diagnostic declarations + accepted 1c-e/f → stable render/export functions
+
+  ## Acceptance and TDD
+  RED contract fixtures for skipped/upward/sibling/interface/independent cases and write failures → rendering/export → refactor; S08-AC1/2
+
+  ## Required reviewers
+  Independent go-code-reviewer and go-test-reviewer, plus: `usability-reviewer`. Bind architecture/security/usability/maintenance specialists when triggered; all required reviews must pass on the frozen candidate.
+
+  ## Contract and outcome
+  Draft decomposition proposal FTA-20261201-124059 under human-owned Epic FTA.
+  Approval source for parent identity: the user explicitly supplied FTA in this conversation.
+  Source scope: docs/family-tree-linter-design.md and the user request for a skeleton first,
+  stubbed positive/negative E2E scenarios second, and completion of the design thereafter.
+  Story scope approval and unresolved design choices remain pending. To Do is not approval.
+  This file is the authoritative draft Story; no engine records, runs or Sub-tasks are published.
+
+  **Outcome:** humans and automation receive the same source-derived facts from the real tool.
+
+
+
+  ## Required prerequisites
+  - ST-ALDER: Compiling DTOs, runner/rule seams and explicit stub behavior; KITE additionally waits for accepted output contract
+
+  ## Standards
+
+
+  Common acceptance contract (applies to every Story and Sub-task)
+
+  1. **TDD:** each implementing Sub-task owns RED → GREEN → refactor for its entire change, including unit, contract and applicable real-fixture tests. Story 2 delivers test infrastructure, not a separately completable test phase for subsequent functionality. Later Stories must add their own failing tests before implementation and activate real-checker fixture assertions.
+  2. **Observable verification:** demonstrate intended failure detection through genuine RED, pre-fix replay, or a safe targeted fault; unrelated compiler/setup failures do not count. Preserve the standard-library `testing` framework unless a concrete need justifies a change. No coverage-percentage gates.
+  3. **Candidate gates:** run repository-root `task build`, `task lint`, and `task test` on the candidate. `task test` includes unit and race tests. Add explicit root `task test:e2e` and `task lint:architecture` targets in their owning Sub-tasks; make them required once delivered. Missing tooling or gates are unverified, never implicit passes. Fix source rather than weakening lint configuration.
+  4. **Reviews:** independent `go-code-reviewer` and `go-test-reviewer` assess every Go Sub-task on the frozen candidate. Add the specialists listed per Story. Review assignments are not extra work items; reviewers do not fix the source they assess. All required reviewers must pass; a builder submission is not acceptance.
+  5. **Integration:** rerun combined checks on the integrated Story revision and assess every Story AC individually. Changed source invalidates prior candidate evidence. Keep concise current criterion/evidence mappings, not transcripts or mirrored tracker state.
+  6. **Engineering:** propagate cancellation, keep errors inspectable, preserve precise positions and deterministic identities, close resources, and test failure/recovery paths. No panic-based stubs, speculative service/repository layers, `.gitkeep`, source rewrites, auto-moves, or hard-rule suppression.
+  7. **Ownership:** the human owns Epic scope and Story approval; a Director may deliver an approved Story through its bounded Sub-tasks. This document does not launch actors, initialize a tracker, accept work, or approve open contracts.
+
+
+
+  ## Unresolved design boundaries
+   (shared references preserved)
+
+  Consequential open choices
+
+  These references are open refinements within proposal `FTA-20261201-124059`, not independently accepted decisions. Resolve only the affected contract before its dependent Sub-task; unrelated work need not stop.
+
+  | Reference | State and question | Affected work |
+  |---|---|---|
+  | 1c-a | ? Validate — design §8a: independent in-repository package classification and unclassified package behavior. A fail-closed explicit allowlist is an option, **not selected**. Directory names alone cannot confer trust. | ST-DOVE; independent-package fixtures and final self-lint |
+  | 1c-b | ? Validate — §8b: entry-point privileges, selected/multiple roots, workspace/multi-module boundary semantics. The proposed `cmd/` entry must not acquire an undocumented exemption. | ST-DOVE, ST-LYNX, ST-TERN |
+  | 1c-c | ? Validate — §8c: external tests and integration-test scope versus production boundaries. | ST-DOVE; test-package fixture activation and self-lint |
+  | 1c-d | ? Validate — §8d: generated gRPC interfaces and aliases. Generated source stays ordinary source; finalize alias identity and application/external classification. | ST-FERN, ST-HAWK |
+  | 1c-e | ◆ Decision — freeze proposed FTA001–FTA007 IDs plus malformed/unknown/unused/hard-rule-directive diagnostic IDs and severity (§8e) before publishing machine contracts. | ST-IRIS, ST-JADE, ST-KITE |
+  | 1c-f | ◆ Decision — CLI and machine-output public contract: commands/options, classification input, graph/diagnostic schema, exit statuses. The design's sample syntax is not accepted. Use an in-process runner until this is settled. Restore/provide the linked architecture document or confirm this design is the complete applicable architecture input before final conformance acceptance. | ST-LYNX, ST-MOSS, ST-TERN |
+
+  Routine choices such as helper names do not require further approval within accepted scope. Resolving these choices must update the design/decision record with actual approval evidence; this plan must not silently turn recommendations into agreements.
+
+
+
+  Do not update execution state by editing files. Use the assigned workflow reporting protocol. Commit only the bounded candidate; never include engine capabilities, logs or transcripts. Workflow engine command gates run after the builder submission, and independent reviewers own acceptance.
+status: To Do
+acceptanceCriteria:
+- id: ST-KITE-AC1
+  description: 'Deliver this owned contract and its concrete outputs: `diagnostics.go`, renderer/schema tests; Graph/Diagnostic
+    declarations + accepted 1c-e/f → stable render/export functions'
+- id: ST-KITE-AC2
+  description: 'Demonstrate these scenarios with meaningful regression detection and current GREEN tests: RED contract
+    fixtures for skipped/upward/sibling/interface/independent cases and write failures → rendering/export → refactor;
+    S08-AC1/2'
+- id: ST-KITE-AC3
+  description: 'Pass mandatory root format/build/lint/test/integration gates and independent Go code/test review
+    plus applicable specialist reviews: `usability-reviewer`. Keep material open choices unresolved unless explicitly
+    approved.'
+issuelinks:
+- type: is blocked by
+  key: ST-ALDER

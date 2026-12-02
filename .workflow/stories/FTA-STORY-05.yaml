@@ -1,0 +1,109 @@
+# Draft Story work item; publication and execution are not authorized by this file.
+key: FTA-STORY-05
+issuetype: Story
+parent: FTA
+summary: Observed graph and dependency hard rules
+description: |
+  Draft decomposition proposal FTA-20261201-124059 under human-owned Epic FTA.
+  Approval source for parent identity: the user explicitly supplied FTA in this conversation.
+  Source scope: docs/family-tree-linter-design.md and the user request for a skeleton first,
+  stubbed positive/negative E2E scenarios second, and completion of the design thereafter.
+  Story scope approval and unresolved design choices remain pending. To Do is not approval.
+  This file is the authoritative draft Story; no engine records, runs or Sub-tasks are published.
+
+  **Outcome:** inspectable source/resource graph and actual FTA001–FTA003/FTA006 enforcement.
+
+  ## Proposed implementation Sub-tasks
+
+  | Key | Owns / input → output | Acceptance and TDD evidence | Extra reviewers |
+  |---|---|---|---|
+  | ST-GROVE | `graph.go`, dependency part of `rules.go`, focused tests and dependency fixture activation; ST-FERN facts + ST-DOVE tree → graph and real dependency diagnostics | RED legal/illegal cases against real checker → graph/rules → refactor; S05-AC1–4. Activate corresponding Story-2 scenarios without stubs | `architecture-reviewer` |
+
+  Each proposed Sub-task includes its own implementation, tests, RED/GREEN/refactor cycle,
+  candidate gates and independent review. Sub-task keys and acceptance references are preserved.
+
+  ## Dependencies and integration contracts
+
+  Proposed Sub-task edges only; not published. No whole-Story barrier is required.
+
+  Inputs required by this Story:
+  - ST-CEDAR → ST-GROVE: Real-fixture activation/assertion infrastructure
+  - ST-DOVE → ST-GROVE: Ownership/classification and ancestry operations
+
+  Outputs consumed elsewhere:
+  - ST-GROVE → ST-HAWK: Observed graph and Analysis integration
+  - ST-GROVE → ST-LYNX: Actual loading, facts, ownership, graph/rules, suppressions and encoders
+
+  ## Ownership and parallelization
+
+  ST-ALDER owns the initial declarations only; later owners replace stubs in their named files. ST-IRIS/ST-HAWK touch `interfaces.go`: serialize those edits or split the file under the same resource. E2E registry/fixture edits, root Taskfile edits and cross-stage model changes require a single writer/integration owner at a time; independent workers must not overwrite one another's state. A contract change must update its consumers and tests and receive fresh review. Shared-path serialization is a resource constraint, not a fabricated functional dependency.
+
+  ## Common acceptance and delivery standards
+
+  Common acceptance contract (applies to every Story and Sub-task)
+
+  1. **TDD:** each implementing Sub-task owns RED → GREEN → refactor for its entire change, including unit, contract and applicable real-fixture tests. Story 2 delivers test infrastructure, not a separately completable test phase for subsequent functionality. Later Stories must add their own failing tests before implementation and activate real-checker fixture assertions.
+  2. **Observable verification:** demonstrate intended failure detection through genuine RED, pre-fix replay, or a safe targeted fault; unrelated compiler/setup failures do not count. Preserve the standard-library `testing` framework unless a concrete need justifies a change. No coverage-percentage gates.
+  3. **Candidate gates:** run repository-root `task build`, `task lint`, and `task test` on the candidate. `task test` includes unit and race tests. Add explicit root `task test:e2e` and `task lint:architecture` targets in their owning Sub-tasks; make them required once delivered. Missing tooling or gates are unverified, never implicit passes. Fix source rather than weakening lint configuration.
+  4. **Reviews:** independent `go-code-reviewer` and `go-test-reviewer` assess every Go Sub-task on the frozen candidate. Add the specialists listed per Story. Review assignments are not extra work items; reviewers do not fix the source they assess. All required reviewers must pass; a builder submission is not acceptance.
+  5. **Integration:** rerun combined checks on the integrated Story revision and assess every Story AC individually. Changed source invalidates prior candidate evidence. Keep concise current criterion/evidence mappings, not transcripts or mirrored tracker state.
+  6. **Engineering:** propagate cancellation, keep errors inspectable, preserve precise positions and deterministic identities, close resources, and test failure/recovery paths. No panic-based stubs, speculative service/repository layers, `.gitkeep`, source rewrites, auto-moves, or hard-rule suppression.
+  7. **Ownership:** the human owns Epic scope and Story approval; a Director may deliver an approved Story through its bounded Sub-tasks. This document does not launch actors, initialize a tracker, accept work, or approve open contracts.
+
+  ## Requirement coverage and observable evidence
+
+  | Local ID | Design requirement / scenarios | Story / Sub-task owners | Observable evidence |
+  |---|---|---|---|
+  | R-01 | §1 resource ownership; subset of tree; unused child; same-package file positions | 1/4/5: ST-ALDER, ST-DOVE, ST-GROVE | Tree/import audit; owner/relation tests; unused-child real pass |
+  | R-02 | FTA001 skipped levels; parent-child valid; immediate local walpb | 5: ST-GROVE | Real pass/fail fixture IDs, positions and intermediate-child path |
+  | R-03 | FTA002 upward | 5: ST-GROVE | Child-to-ancestor fixture fails correctly |
+  | R-04 | FTA003 siblings/unrelated; SQLite → Postgres walpb | 5: ST-GROVE | Sibling/unrelated generated-child fixtures fail; parent callback composition passes |
+  | R-07 | FTA006; approved independent protobuf contract; no automatic pkg/internal/external trust | 4/5: ST-DOVE, ST-GROVE | Accepted policy tests, legal shared contract and reverse-dependency failure |
+  | R-09 | §3 load, facts first, owner assignment, distinct/aggregated graph edges | 3/4/5: ST-ELM, ST-FERN, ST-DOVE, ST-GROVE | Build-aware fixtures, exact identities and lossless evidence aggregation |
+  | R-16 | User-requested skeleton, e2e ordering, concrete types/interfaces/stubs, TDD and reviewers | 1/2/all: ST-ALDER, ST-BIRCH, ST-CEDAR and every implementation owner | S01/S02 ACs; common acceptance contract and frozen independent reviews |
+
+  ## Source evidence and constraints
+
+  - The repository currently contains a greeting program and test in `cmd/`, module `temp`, Go directive `1.25.5`, and root build/lint/unit/race Task targets. There is no analyzer implementation.
+  - The design links `family-tree-architecture.md`, but that file is absent. This plan uses the rules explicitly restated in the linter design; it cannot verify additional standards from the missing document.
+  - `.golangci.yml` specifies Go `1.26.8`, unlike `go.mod`. The implementation must establish compatible tooling rather than weaken checks or claim the current versions were verified.
+  - The human supplied `FTA` as the Epic parent in this conversation. No separate PRD/Epic approval record or pre-existing requirement IDs were supplied. The `R-*` labels are proposal traceability labels, not retroactive approved requirements; Story scope and unresolved design contracts are not implicitly approved.
+
+  ## Open questions (shared references preserved)
+
+  Consequential open choices
+
+  These references are open refinements within proposal `FTA-20261201-124059`, not independently accepted decisions. Resolve only the affected contract before its dependent Sub-task; unrelated work need not stop.
+
+  | Reference | State and question | Affected work |
+  |---|---|---|
+  | 1c-a | ? Validate — design §8a: independent in-repository package classification and unclassified package behavior. A fail-closed explicit allowlist is an option, **not selected**. Directory names alone cannot confer trust. | ST-DOVE; independent-package fixtures and final self-lint |
+  | 1c-b | ? Validate — §8b: entry-point privileges, selected/multiple roots, workspace/multi-module boundary semantics. The proposed `cmd/` entry must not acquire an undocumented exemption. | ST-DOVE, ST-LYNX, ST-TERN |
+  | 1c-c | ? Validate — §8c: external tests and integration-test scope versus production boundaries. | ST-DOVE; test-package fixture activation and self-lint |
+  | 1c-d | ? Validate — §8d: generated gRPC interfaces and aliases. Generated source stays ordinary source; finalize alias identity and application/external classification. | ST-FERN, ST-HAWK |
+  | 1c-e | ◆ Decision — freeze proposed FTA001–FTA007 IDs plus malformed/unknown/unused/hard-rule-directive diagnostic IDs and severity (§8e) before publishing machine contracts. | ST-IRIS, ST-JADE, ST-KITE |
+  | 1c-f | ◆ Decision — CLI and machine-output public contract: commands/options, classification input, graph/diagnostic schema, exit statuses. The design's sample syntax is not accepted. Use an in-process runner until this is settled. Restore/provide the linked architecture document or confirm this design is the complete applicable architecture input before final conformance acceptance. | ST-LYNX, ST-MOSS, ST-TERN |
+
+  Routine choices such as helper names do not require further approval within accepted scope. Resolving these choices must update the design/decision record with actual approval evidence; this plan must not silently turn recommendations into agreements.
+
+  ## Non-goals and future scope
+
+  The design excludes source rewrites/auto-moves, a graph database, required architectural annotations, naming/style judgments and hard-rule exceptions. SSA/richer runtime call graphs and graph-consuming refactoring tools are explicitly future work, not hidden acceptance conditions. No accepted hard rule or §7 scenario is deliberately dropped. Policy-dependent scenarios remain visible pending decisions; they are not approved deferrals.
+status: To Do
+acceptanceCriteria:
+- id: S05-AC1
+  description: Symbol edges preserve dependency kind, exact endpoints, owner, position and resolution status; resource
+    aggregation keeps all underlying evidence, does not overwrite multiple source locations, and is deterministic
+    across repeat runs.
+- id: S05-AC2
+  description: Real-fixture runs pass self/immediate-child use, unused children, stdlib and approved independent
+    contracts. Grandchild use yields FTA001 with intermediate path; upward yields FTA002; sibling/unrelated yields
+    FTA003; independent-to-resource implementation use yields FTA006.
+- id: S05-AC3
+  description: References and imports are checked even with no call; same-package resolved objects are not discarded.
+    Import/reference multiplicity follows a documented deterministic reporting policy without losing evidence.
+- id: S05-AC4
+  description: Parent-owned sibling composition through concrete values/interfaces/callbacks passes; neither inferred
+    runtime wiring nor sibling structural satisfaction invents a sibling-import violation. No hard rule can be disabled
+    through a comment or checker option.
+issuelinks: []
