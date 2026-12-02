@@ -186,7 +186,7 @@ func (visitor factVisitor) record(node ast.Node) {
 	case *ast.CompositeLit:
 		visitor.composite(node)
 	case *ast.SendStmt:
-		if channel, ok := visitor.pkg.Info.TypeOf(node.Chan).Underlying().(*types.Chan); ok {
+		if channel, ok := structuralUnderlying(visitor.pkg.Info.TypeOf(node.Chan)).(*types.Chan); ok {
 			visitor.bind(node.Value.Pos(), visitor.pkg.Info.TypeOf(node.Value), channel.Elem())
 		}
 	}
@@ -346,7 +346,7 @@ func (visitor factVisitor) rangeBindings(stmt *ast.RangeStmt) {
 }
 
 func rangeTypes(original types.Type) (types.Type, types.Type) {
-	underlying := rangeUnderlying(original)
+	underlying := structuralUnderlying(original)
 	if pointer, ok := underlying.(*types.Pointer); ok {
 		underlying = pointer.Elem().Underlying()
 	}
@@ -366,7 +366,7 @@ func rangeTypes(original types.Type) (types.Type, types.Type) {
 		return types.Default(original), nil
 	case *types.Signature:
 		if typ.Params().Len() == 1 {
-			if yield, ok := rangeUnderlying(typ.Params().At(0).Type()).(*types.Signature); ok {
+			if yield, ok := structuralUnderlying(typ.Params().At(0).Type()).(*types.Signature); ok {
 				params := tupleTypes(yield.Params())
 				switch len(params) {
 				case 1:
@@ -380,12 +380,12 @@ func rangeTypes(original types.Type) (types.Type, types.Type) {
 	return nil, nil
 }
 
-// rangeUnderlying selects a representative of a type parameter's structural
-// constraint. The input is already type-checked: valid ranges require a common
-// underlying type (apart from channel direction), so every surviving term yields
-// the same types. Keep original in rangeTypes for integer ranges, which yield the
-// type parameter itself, not its underlying integer type.
-func rangeUnderlying(typ types.Type) types.Type {
+// structuralUnderlying selects a representative of a type parameter's structural
+// constraint for type-checked ranges, sends and composite literals. These operations
+// require common underlying types (apart from channel direction), so every surviving
+// term yields the same element/field types. Keep original in rangeTypes for integer
+// ranges, which yield the type parameter itself, not its underlying integer type.
+func structuralUnderlying(typ types.Type) types.Type {
 	if parameter, ok := types.Unalias(typ).(*types.TypeParam); ok {
 		terms := rangeTerms(parameter.Constraint(), make(map[types.Type][]*types.Term))
 		if len(terms) == 0 || terms[0] == nil {
@@ -520,7 +520,7 @@ func (visitor factVisitor) bind(pos token.Pos, from, to types.Type) {
 }
 
 func (visitor factVisitor) composite(literal *ast.CompositeLit) {
-	underlying := visitor.pkg.Info.TypeOf(literal).Underlying()
+	underlying := structuralUnderlying(visitor.pkg.Info.TypeOf(literal))
 	// In []*Struct{{Field: value}}, go/types gives the elided inner
 	// composite literal a pointer type even though its fields are struct fields.
 	if pointer, ok := underlying.(*types.Pointer); ok {
