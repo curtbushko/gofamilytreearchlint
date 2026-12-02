@@ -1,0 +1,20 @@
+# New explicit bounded repair plan under the existing Go Story delivery authorization.
+# Prior stopped run and its exhausted budget remain unchanged in engine state.
+# Current clean candidate contains the map-key binding repair; task lint has four findings.
+# Repair the repeated test strings and visitor complexity, then rerun all required reviews/gates.
+runID: FTA-STORY-03-lint-repair-delivery
+template: {id: runtime-dispatch, version: 1}
+inputs:
+  story: FTA-STORY-03
+  targetNode: gamingrig
+  subtasks: [ST-FERN]
+  sourceRevision:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-03
+    commit: 4756aceab1c661e41e7fa794d4980d52363bce98
+  integrationTarget:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-03
+    branch: fta/story-03
+  repairBudget: {maxCycles: 2}
+bindings:
+  director:
+    - template: {id: director, version: 1}
