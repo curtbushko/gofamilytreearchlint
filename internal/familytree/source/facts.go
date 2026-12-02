@@ -163,6 +163,11 @@ func (visitor factVisitor) record(node ast.Node) {
 		visitor.reference(Reference, node)
 	case *ast.SelectorExpr:
 		visitor.reference(Selector, node.Sel)
+	case *ast.IndexExpr:
+		// Both map stores and lookups convert the index to the map key type.
+		if mapping, ok := structuralUnderlying(visitor.pkg.Info.TypeOf(node.X)).(*types.Map); ok {
+			visitor.bind(node.Index.Pos(), visitor.pkg.Info.TypeOf(node.Index), mapping.Key())
+		}
 	case *ast.ImportSpec:
 		obj := visitor.pkg.Info.Implicits[node]
 		if node.Name != nil {
@@ -381,9 +386,9 @@ func rangeTypes(original types.Type) (types.Type, types.Type) {
 }
 
 // structuralUnderlying selects a representative of a type parameter's structural
-// constraint for type-checked ranges, sends and composite literals. These operations
-// require common underlying types (apart from channel direction), so every surviving
-// term yields the same element/field types. Keep original in rangeTypes for integer
+// constraint for type-checked ranges, sends, map indices and composite literals.
+// These operations require common underlying types (apart from channel direction),
+// so every surviving term yields the same element/field types. Keep original in rangeTypes for integer
 // ranges, which yield the type parameter itself, not its underlying integer type.
 func structuralUnderlying(typ types.Type) types.Type {
 	if parameter, ok := types.Unalias(typ).(*types.TypeParam); ok {
