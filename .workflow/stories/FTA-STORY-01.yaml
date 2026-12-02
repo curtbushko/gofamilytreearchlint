@@ -9,7 +9,10 @@ description: |
   Source scope: docs/family-tree-linter-design.md and the user request for a skeleton first,
   stubbed positive/negative E2E scenarios second, and completion of the design thereafter.
   Story scope approval and unresolved design choices remain pending. To Do is not approval.
-  This file is the authoritative draft Story; no engine records, runs or Sub-tasks are published.
+  Delivery is authorized by the human instruction recorded in .workflow/execution.md; unresolved material contracts remain open.
+  Director routing: use go-developer@2 for the canonical builder and story-acceptance@1 for the Story acceptance binding.
+  product-manager@1 is an advisor with optional source input, not the required acceptance-role template; do not bind it as acceptance.
+  Select independent Go code/test and triggered specialist reviewers by their installed template reviewKey; do not add invented binding fields.
 
   **Outcome:** a compiling, understandable code tree with concrete Go contracts and honest unimplemented functionality. It provides the seams that subsequent Stories fill in; it is not an analyzer release.
 
