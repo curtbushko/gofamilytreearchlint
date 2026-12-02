@@ -15,13 +15,17 @@ const (
 	generatedName = "Generated"
 	otherName     = "Other"
 	boundName     = "Bound"
+	depFile       = "dep/dep.go"
+	valueName     = "Value"
+	fieldName     = "Field"
+	methodName    = "Method"
 )
 
 func factFixture(t *testing.T) Snapshot {
 	t.Helper()
 	dir := fixture(t, map[string]string{
 		moduleFile: "module example.test/facts\n\ngo 1.26.0\n",
-		"dep/dep.go": `package dep
+		depFile: `package dep
  type Value struct{}
  func (Value) ValueMethod() {}
  func (*Value) PointerMethod() {}
@@ -78,7 +82,7 @@ func TestExtractRelationships(t *testing.T) {
 		names[def.ID] = def.Name
 		definitions[def.Name] = def
 	}
-	for _, name := range []string{"Contract", "Alias", boundName, "Run", "Value", "ValueMethod", "PointerMethod", generatedName, otherName, "callback"} {
+	for _, name := range []string{"Contract", "Alias", boundName, "Run", valueName, "ValueMethod", "PointerMethod", generatedName, otherName, "callback"} {
 		def, ok := definitions[name]
 		if !ok || def.Position.Line == 0 || def.Position.Column == 0 || def.File == "" {
 			t.Errorf("missing positioned definition %s", name)
@@ -149,7 +153,7 @@ func TestExtractRelationships(t *testing.T) {
 func TestExtractImportsAndPromotedMethods(t *testing.T) {
 	dir := fixture(t, map[string]string{
 		moduleFile:     "module example.test/imports\n\ngo 1.26.0\n",
-		"dep/dep.go":   "package dep\ntype Base struct{}\nfunc (Base) M() {}\n",
+		depFile:        "package dep\ntype Base struct{}\nfunc (Base) M() {}\n",
 		"side/side.go": "package side\n",
 		"imports.go": `package imports
 import . "example.test/imports/dep"
@@ -237,7 +241,7 @@ _ = dep.Value
 	dir := fixture(t, map[string]string{
 		moduleFile:     "module example.test/selectors\n\ngo 1.26.0\n",
 		"selectors.go": code,
-		"dep/dep.go":   "package dep\nvar Value int\n",
+		depFile:        "package dep\nvar Value int\n",
 	})
 	input, err := Load(t.Context(), Config{Dir: dir, Env: []string{workspaceOff}})
 	if err != nil {
@@ -263,12 +267,12 @@ _ = dep.Value
 			}
 			selectors[fact.Position.Line] = fact
 		case "reference":
-			if name := defs[fact.Target].Name; name == "Field" || name == "Bare" || name == "Method" || name == "Value" {
+			if name := defs[fact.Target].Name; name == fieldName || name == "Bare" || name == methodName || name == valueName {
 				references[fact.Position.Line] = fact
 			}
 		}
 	}
-	for line, name := range map[int]string{7: "Field", 9: "Method", 10: "Method", 11: "Value"} {
+	for line, name := range map[int]string{7: fieldName, 9: methodName, 10: methodName, 11: valueName} {
 		fact, ok := selectors[line]
 		text := strings.Split(code, "\n")[line-1]
 		column := strings.Index(text, name) + 1

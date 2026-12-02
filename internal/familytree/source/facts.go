@@ -160,13 +160,9 @@ func (visitor factVisitor) add(kind FactKind, pos token.Pos, target ObjectID, re
 func (visitor factVisitor) record(node ast.Node) {
 	switch node := node.(type) {
 	case *ast.Ident:
-		if obj := visitor.pkg.Info.Uses[node]; obj != nil {
-			visitor.add(Reference, node.Pos(), visitor.collector.objectID(obj), true, "")
-		}
+		visitor.reference(Reference, node)
 	case *ast.SelectorExpr:
-		if obj := visitor.pkg.Info.Uses[node.Sel]; obj != nil {
-			visitor.add(Selector, node.Sel.Pos(), visitor.collector.objectID(obj), true, "")
-		}
+		visitor.reference(Selector, node.Sel)
 	case *ast.ImportSpec:
 		obj := visitor.pkg.Info.Implicits[node]
 		if node.Name != nil {
@@ -193,6 +189,12 @@ func (visitor factVisitor) record(node ast.Node) {
 		if channel, ok := visitor.pkg.Info.TypeOf(node.Chan).Underlying().(*types.Chan); ok {
 			visitor.bind(node.Value.Pos(), visitor.pkg.Info.TypeOf(node.Value), channel.Elem())
 		}
+	}
+}
+
+func (visitor factVisitor) reference(kind FactKind, ident *ast.Ident) {
+	if obj := visitor.pkg.Info.Uses[ident]; obj != nil {
+		visitor.add(kind, ident.Pos(), visitor.collector.objectID(obj), true, "")
 	}
 }
 
