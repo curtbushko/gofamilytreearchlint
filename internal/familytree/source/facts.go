@@ -35,15 +35,7 @@ func Extract(ctx context.Context, snapshot Snapshot) (Snapshot, error) {
 			return Snapshot{}, fmt.Errorf("extract package %s: %w", pkg.ID, ErrUntypedPackage)
 		}
 		collector.packages[pkg.Types] = pkg.ID
-		for ident, obj := range pkg.Info.Defs {
-			if obj == nil || ident.Name == "_" {
-				continue
-			}
-			pos := sourcePosition(pkg, ident.Pos())
-			id := positionedID(pkg.ID, pos, obj.Name())
-			collector.objects[obj] = id
-			result.Definitions = append(result.Definitions, Definition{ID: id, Name: obj.Name(), PackageID: pkg.ID, File: pos.File, Position: pos, Object: obj})
-		}
+		collector.definitions(pkg)
 	}
 	for _, pkg := range snapshot.Packages {
 		for _, file := range pkg.Files {
@@ -77,6 +69,29 @@ func sourcePosition(pkg Package, pos token.Pos) Position {
 
 func positionedID(pkgID string, pos Position, name string) ObjectID {
 	return ObjectID(strconv.Quote(pkgID) + ":" + strconv.Quote(pos.File) + ":" + strconv.Itoa(pos.Offset) + ":" + name)
+}
+
+func (collector *factCollector) definitions(pkg Package) {
+	for ident, obj := range pkg.Info.Defs {
+		if obj == nil || ident.Name == "_" {
+			continue
+		}
+		collector.define(pkg, ident.Pos(), obj)
+	}
+	for node, obj := range pkg.Info.Implicits {
+		if _, ok := node.(*ast.CaseClause); ok && obj != nil && obj.Name() != "_" {
+			// Case-local variables share the guard identifier's Object.Pos.
+			// Anchor each distinct Go object at its declaring case instead.
+			collector.define(pkg, node.Pos(), obj)
+		}
+	}
+}
+
+func (collector *factCollector) define(pkg Package, pos token.Pos, obj types.Object) {
+	position := sourcePosition(pkg, pos)
+	id := positionedID(pkg.ID, position, obj.Name())
+	collector.objects[obj] = id
+	collector.result.Definitions = append(collector.result.Definitions, Definition{ID: id, Name: obj.Name(), PackageID: pkg.ID, File: position.File, Position: position, Object: obj})
 }
 
 func (collector *factCollector) container(pkg Package, pos token.Pos, name string) ObjectID {

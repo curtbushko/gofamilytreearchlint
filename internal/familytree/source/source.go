@@ -43,6 +43,8 @@ const (
 // Definition retains its analysis-local Go object; it is not a wire format.
 // File, closure and grouped-declaration containers have no Object. Aliases retain their declared
 // objects; generated definitions are treated exactly like ordinary source.
+// Implicit type-switch locals are positioned at their declaring case clause,
+// since distinct case objects share the guard identifier's Go object position.
 type Definition struct {
 	ID                    ObjectID
 	Name, PackageID, File string
