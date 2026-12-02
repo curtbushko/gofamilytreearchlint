@@ -1,0 +1,16 @@
+runID: FTA-STORY-02-delivery
+template: {id: runtime-dispatch, version: 1}
+inputs:
+  story: FTA-STORY-02
+  targetNode: gamingrig
+  subtasks: [ST-CEDAR]
+  sourceRevision:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-02
+    commit: 38971738b5f44b3ff4f732ab3d365db3a1f44aba
+  integrationTarget:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-02
+    branch: fta/story-02
+  repairBudget: {maxCycles: 3}
+bindings:
+  director:
+    - template: {id: director, version: 1}
