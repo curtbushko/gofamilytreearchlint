@@ -98,6 +98,12 @@ tasks:
     cmds:
       - task: test:unit
       - task: test:race
+      - task: test:e2e
+
+  test:e2e:
+    desc: Run fixture scaffold, deliberate faults, pending catalogue and process smoke tests (not release conformance)
+    cmds:
+      - go test -count=1 -v ./internal/familytree -run '^TestE2E'
 
   test:unit:
     desc: Run unit tests
