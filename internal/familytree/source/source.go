@@ -31,7 +31,17 @@ type ObjectID string
 // FactKind distinguishes calls, references, imports and bindings.
 type FactKind string
 
+// Source relationship kinds are independent of architectural policy.
+const (
+	Reference FactKind = "reference"
+	Import    FactKind = "import"
+	Call      FactKind = "call"
+	Binding   FactKind = "binding"
+)
+
 // Definition retains its analysis-local Go object; it is not a wire format.
+// File, closure and grouped-declaration containers have no Object. Aliases retain their declared
+// objects; generated definitions are treated exactly like ordinary source.
 type Definition struct {
 	ID                    ObjectID
 	Name, PackageID, File string
@@ -40,12 +50,19 @@ type Definition struct {
 }
 
 // Fact records an observed relationship, including unresolved targets.
+// Import targets use "package:" followed by the loaded package ID. Builtins
+// and objects without selected syntax have symbolic targets, not invented
+// definitions. Resolved is false for dynamic calls and anonymous binding
+// targets; binding types remain available even without a named target.
 type Fact struct {
 	Kind           FactKind
 	Source, Target ObjectID
 	Position       Position
 	Resolved       bool
 	Detail         string
+	// Binding types retain the actual Go types, including pointer method sets
+	// and alias spelling. Target identifies a named interface when available.
+	FromType, ToType types.Type
 }
 
 // Package contains build-selected syntax and type information.
@@ -64,6 +81,7 @@ type Limitation struct {
 }
 
 // Snapshot is source-only input to the parent resource's analysis.
+// Load populates Packages; Extract derives Definitions, Facts and Limitations.
 type Snapshot struct {
 	Packages    []Package
 	Definitions []Definition
