@@ -247,6 +247,201 @@ func TestExtractFunctionFieldsAreDynamic(t *testing.T) {
 	}
 }
 
+func TestExtractPromotedInterfaceDispatch(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		moduleFile: "module example.test/promoted\n\ngo 1.26.0\n",
+		"promoted.go": `package promoted
+type I interface{ M() }
+type S struct{ I }
+type Nested struct{ *S }
+type Concrete struct{}
+func (Concrete) M() {}
+type Wrapper struct{ Concrete }
+func Run(s S, p *S, n Nested, w Wrapper) {
+s.M()
+p.M()
+S.M(s)
+(*S).M(p)
+n.M()
+w.M()
+Wrapper.M(w)
+}
+`,
+	})
+	input, err := Load(t.Context(), Config{Dir: dir, Env: []string{workspaceOff}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := Extract(t.Context(), input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defs := make(map[ObjectID]Definition)
+	for _, def := range snapshot.Definitions {
+		defs[def.ID] = def
+	}
+	calls, refs, limits := make(map[int]Fact), make(map[int]bool), make(map[int]Position)
+	for _, fact := range snapshot.Facts {
+		if fact.Kind == Call {
+			calls[fact.Position.Line] = fact
+		}
+		if fact.Kind == Reference && defs[fact.Target].Name == "M" {
+			refs[fact.Position.Line] = true
+		}
+	}
+	for _, limitation := range snapshot.Limitations {
+		limits[limitation.Position.Line] = limitation.Position
+	}
+	for line := 9; line <= 15; line++ {
+		call, ok := calls[line]
+		if !ok || !refs[line] {
+			t.Errorf("line %d missing call/reference", line)
+		}
+		if line <= 13 {
+			if call.Resolved || call.Target != "" || limits[line] != call.Position {
+				t.Errorf("line %d invented interface implementation or lost limitation: %#v", line, call)
+			}
+		} else if !call.Resolved || defs[call.Target].Name != "M" {
+			t.Errorf("line %d lost concrete promoted target: %#v", line, call)
+		}
+	}
+	if len(limits) != 5 {
+		t.Errorf("limitations = %v", limits)
+	}
+}
+
+func TestExtractRangeAssignmentBindings(t *testing.T) {
+	const code = `package ranges
+type I interface{ M() }
+type T struct{}
+func (T) M() {}
+func Run(xs []T, arr [2]T, ptr *[2]T, ch chan T, entries map[T]*T, iter func(func(T,*T) bool), one func(func(T) bool)) {
+var key, value I
+for _, value = range xs {}
+for _, value = range arr {}
+for _, value = range ptr {}
+for value = range ch {}
+for key, value = range entries {}
+for key, value = range iter {}
+for value = range one {}
+var number any
+for number = range 3 {}
+for number = range "abc" {}
+var item any
+for number, item = range "abc" {}
+for number, item = range xs {}
+_,_,_,_ = key,value,number,item
+}
+`
+	dir := fixture(t, map[string]string{moduleFile: "module example.test/ranges\n\ngo 1.26.0\n", "ranges.go": code})
+	input, err := Load(t.Context(), Config{Dir: dir, Env: []string{workspaceOff}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := Extract(t.Context(), input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bindings := make(map[int][]Fact)
+	for _, fact := range snapshot.Facts {
+		if fact.Kind == Binding {
+			bindings[fact.Position.Line] = append(bindings[fact.Position.Line], fact)
+		}
+	}
+	const intType = "int"
+	for line, want := range map[int][]string{7: {"T"}, 8: {"T"}, 9: {"T"}, 10: {"T"}, 11: {"T", "*T"}, 12: {"T", "*T"}, 13: {"T"}, 15: {intType}, 16: {intType}, 18: {intType, "int32"}, 19: {intType, "T"}} {
+		facts := bindings[line]
+		if len(facts) != len(want) {
+			t.Errorf("line %d bindings = %v, want %v", line, facts, want)
+			continue
+		}
+		for i, fact := range facts {
+			from := types.TypeString(fact.FromType, func(*types.Package) string { return "" })
+			to := types.TypeString(fact.ToType, func(*types.Package) string { return "" })
+			wantTo := "I"
+			if line >= 15 {
+				wantTo = "any"
+			}
+			text := strings.Split(code, "\n")[line-1]
+			name := "value"
+			if line >= 15 {
+				name = "number"
+				if i == 1 {
+					name = "item"
+				}
+			} else if len(want) == 2 && i == 0 {
+				name = "key"
+			}
+			if from != want[i] || to != wantTo || fact.Position.Column != strings.Index(text, name)+1 || fact.Position.File != filepath.Join(dir, "ranges.go") {
+				t.Errorf("line %d binding = %#v (%s -> %s)", line, fact, from, to)
+			}
+		}
+	}
+}
+
+func TestExtractReflectionAndUnsafeLimitations(t *testing.T) {
+	const code = `package runtimecalls
+import "reflect"
+import "unsafe"
+func Hidden() {}
+func Run(raw unsafe.Pointer) {
+reflect.ValueOf(Hidden).Call(nil)
+reflect.ValueOf(Hidden).CallSlice(nil)
+(*(*func())(raw))()
+}
+`
+	dir := fixture(t, map[string]string{moduleFile: "module example.test/runtimecalls\n\ngo 1.26.0\n", "runtimecalls.go": code})
+	input, err := Load(t.Context(), Config{Dir: dir, Env: []string{workspaceOff}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := Extract(t.Context(), input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defs := make(map[ObjectID]Definition)
+	for _, def := range snapshot.Definitions {
+		defs[def.ID] = def
+	}
+	calls, refs, limits := make(map[int]Fact), make(map[int]bool), make(map[int]Position)
+	apiRefs := make(map[int]bool)
+	for _, fact := range snapshot.Facts {
+		if fact.Position.File != filepath.Join(dir, "runtimecalls.go") {
+			continue
+		}
+		if fact.Kind == Call && (fact.Position.Line == 8 || defs[fact.Target].Name == "Call" || defs[fact.Target].Name == "CallSlice") {
+			calls[fact.Position.Line] = fact
+		}
+		if fact.Kind == Reference && (defs[fact.Target].Name == "Hidden" || defs[fact.Target].Name == "raw") {
+			refs[fact.Position.Line] = true
+		}
+		if fact.Kind == Reference && (defs[fact.Target].Name == "Call" || defs[fact.Target].Name == "CallSlice") {
+			apiRefs[fact.Position.Line] = true
+		}
+		if fact.Kind == Call && defs[fact.Target].Name == "Hidden" {
+			t.Error("invented reflected Hidden call")
+		}
+	}
+	for _, limitation := range snapshot.Limitations {
+		if limitation.Position.File == filepath.Join(dir, "runtimecalls.go") {
+			limits[limitation.Position.Line] = limitation.Position
+		}
+	}
+	for line := 6; line <= 8; line++ {
+		call, ok := calls[line]
+		if !ok || !refs[line] || limits[line] != call.Position || call.Position.Column != 1 {
+			t.Errorf("line %d missing static reference/call-site limitation: call=%#v limits=%v", line, call, limits)
+		}
+		if line == 8 {
+			if call.Resolved || call.Target != "" {
+				t.Errorf("invented unsafe runtime target: %#v", call)
+			}
+		} else if !call.Resolved || call.Target == "" || !apiRefs[line] {
+			t.Errorf("lost legitimate reflect API call/reference: %#v", call)
+		}
+	}
+}
+
 func TestExtractCancellationAndInvalidInput(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()

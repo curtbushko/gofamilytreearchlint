@@ -176,11 +176,9 @@ func (visitor factVisitor) record(node ast.Node) {
 	case *ast.ValueSpec:
 		visitor.valueSpec(node)
 	case *ast.AssignStmt:
-		targets := make([]types.Type, 0, len(node.Lhs))
-		for _, lhs := range node.Lhs {
-			targets = append(targets, visitor.pkg.Info.TypeOf(lhs))
-		}
-		visitor.bindValues(targets, node.Rhs)
+		visitor.assignment(node)
+	case *ast.RangeStmt:
+		visitor.rangeBindings(node)
 	case *ast.ReturnStmt:
 		if visitor.signature != nil {
 			visitor.bindValues(tupleTypes(visitor.signature.Results()), node.Results)
@@ -192,6 +190,14 @@ func (visitor factVisitor) record(node ast.Node) {
 			visitor.bind(node.Value.Pos(), visitor.pkg.Info.TypeOf(node.Value), channel.Elem())
 		}
 	}
+}
+
+func (visitor factVisitor) assignment(stmt *ast.AssignStmt) {
+	targets := make([]types.Type, 0, len(stmt.Lhs))
+	for _, lhs := range stmt.Lhs {
+		targets = append(targets, visitor.pkg.Info.TypeOf(lhs))
+	}
+	visitor.bindValues(targets, stmt.Rhs)
 }
 
 func (visitor factVisitor) valueSpec(spec *ast.ValueSpec) {
@@ -219,6 +225,11 @@ func (visitor factVisitor) call(call *ast.CallExpr) {
 		visitor.collector.result.Limitations = append(visitor.collector.result.Limitations, Limitation{Position: sourcePosition(visitor.pkg, call.Fun.Pos()), Reason: "runtime call target is not statically established"})
 	} else {
 		visitor.add(Call, call.Fun.Pos(), target, true, "")
+		if visitor.reflectedInvocation(call.Fun) {
+			// The reflect API call is static, but the function invoked by it
+			// is not. Keep that API edge without inventing a runtime edge.
+			visitor.collector.result.Limitations = append(visitor.collector.result.Limitations, Limitation{Position: sourcePosition(visitor.pkg, call.Fun.Pos()), Reason: "reflected runtime call target is not statically established"})
+		}
 	}
 	signature, ok := visitor.pkg.Info.TypeOf(call.Fun).Underlying().(*types.Signature)
 	if !ok {
@@ -268,6 +279,15 @@ func (visitor factVisitor) callee(expr ast.Expr) (ObjectID, bool) {
 	case *ast.SelectorExpr:
 		if selection := visitor.pkg.Info.Selections[expr]; selection != nil {
 			_, dynamic := selection.Recv().Underlying().(*types.Interface)
+			if method, ok := selection.Obj().(*types.Func); ok {
+				// Recv is the outer receiver for promoted selections. The
+				// declaration receiver still identifies embedded interface dispatch.
+				signature, _ := method.Type().(*types.Signature)
+				if receiver := signature.Recv(); receiver != nil {
+					_, interfaceMethod := receiver.Type().Underlying().(*types.Interface)
+					dynamic = dynamic || interfaceMethod
+				}
+			}
 			return visitor.collector.objectID(selection.Obj()), dynamic || selection.Kind() == types.FieldVal
 		}
 		obj := visitor.pkg.Info.Uses[expr.Sel]
@@ -275,6 +295,83 @@ func (visitor factVisitor) callee(expr ast.Expr) (ObjectID, bool) {
 		return visitor.collector.objectID(obj), !function
 	}
 	return "", true
+}
+
+// reflectedInvocation recognizes invocation APIs by their Go object, not spelling
+// at the use site (imports may be renamed and Value methods may be promoted).
+func (visitor factVisitor) reflectedInvocation(expr ast.Expr) bool {
+	if paren, ok := expr.(*ast.ParenExpr); ok {
+		return visitor.reflectedInvocation(paren.X)
+	}
+	selector, ok := expr.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	selection := visitor.pkg.Info.Selections[selector]
+	if selection == nil {
+		return false
+	}
+	method, ok := selection.Obj().(*types.Func)
+	if !ok || method.Pkg() == nil || method.Pkg().Path() != "reflect" || (method.Name() != "Call" && method.Name() != "CallSlice") {
+		return false
+	}
+	signature, _ := method.Type().(*types.Signature)
+	receiver := signature.Recv()
+	if receiver == nil {
+		return false
+	}
+	named, ok := receiver.Type().(*types.Named)
+	return ok && named.Obj().Name() == "Value"
+}
+
+func (visitor factVisitor) rangeBindings(stmt *ast.RangeStmt) {
+	if stmt.Tok != token.ASSIGN {
+		return
+	}
+	key, value := rangeTypes(visitor.pkg.Info.TypeOf(stmt.X))
+	// Ranges have no initializer expressions: position implicit assignments at
+	// their actual destinations, retaining yielded types rather than X's type.
+	if stmt.Key != nil {
+		visitor.bind(stmt.Key.Pos(), key, visitor.pkg.Info.TypeOf(stmt.Key))
+	}
+	if stmt.Value != nil {
+		visitor.bind(stmt.Value.Pos(), value, visitor.pkg.Info.TypeOf(stmt.Value))
+	}
+}
+
+func rangeTypes(original types.Type) (types.Type, types.Type) {
+	underlying := original.Underlying()
+	if pointer, ok := underlying.(*types.Pointer); ok {
+		underlying = pointer.Elem().Underlying()
+	}
+	switch typ := underlying.(type) {
+	case *types.Array:
+		return types.Typ[types.Int], typ.Elem()
+	case *types.Slice:
+		return types.Typ[types.Int], typ.Elem()
+	case *types.Map:
+		return typ.Key(), typ.Elem()
+	case *types.Chan:
+		return typ.Elem(), nil
+	case *types.Basic:
+		if typ.Info()&types.IsString != 0 {
+			return types.Typ[types.Int], types.Typ[types.Rune]
+		}
+		return types.Default(original), nil
+	case *types.Signature:
+		if typ.Params().Len() == 1 {
+			if yield, ok := typ.Params().At(0).Type().Underlying().(*types.Signature); ok {
+				params := tupleTypes(yield.Params())
+				switch len(params) {
+				case 1:
+					return params[0], nil
+				case 2:
+					return params[0], params[1]
+				}
+			}
+		}
+	}
+	return nil, nil
 }
 
 func tupleTypes(tuple *types.Tuple) []types.Type {
