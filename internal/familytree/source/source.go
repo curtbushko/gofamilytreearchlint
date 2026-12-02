@@ -1,11 +1,9 @@
 // Package source owns Go tooling facts only. It never imports the parent
-// familytree resource or assigns architectural policy. Loading is not implemented.
+// familytree resource or assigns architectural policy.
 package source
 
 import (
-	"context"
 	"errors"
-	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
@@ -71,12 +69,4 @@ type Snapshot struct {
 	Definitions []Definition
 	Facts       []Fact
 	Limitations []Limitation
-}
-
-// Load is an honest stub: it neither loads files nor returns an empty success.
-func Load(ctx context.Context, _ Config) (Snapshot, error) {
-	if err := ctx.Err(); err != nil {
-		return Snapshot{}, fmt.Errorf("load source: %w", err)
-	}
-	return Snapshot{}, fmt.Errorf("load source: %w", ErrNotImplemented)
 }
