@@ -11,6 +11,8 @@ description: |
   ## Acceptance and TDD
   Table/fixture RED for every relation, untrusted out-of-root code and symlinks → implementation → refactor; S04-AC1–4
 
+  Integration correction within owned fixture metadata: the delivered E2E catalogue has several off-by-one Story ownership labels. Correct the pending-case owner metadata with a regression assertion against the actual Story definitions: source facts 03, ownership/classification 04, dependency rules 05, interface rules 06, suppressions 07, CLI/output 08, final conformance 09. Cases needing both classification and rules should identify the real enforcing Story, not claim rules are delivered by ownership. Do not activate unimplemented rules or relabel skipped scenarios as passing conformance.
+
   ## Required reviewers
   Independent go-code-reviewer and go-test-reviewer, plus: `architecture-reviewer`, `security-reviewer`. Bind architecture/security/usability/maintenance specialists when triggered; all required reviews must pass on the frozen candidate.
 
