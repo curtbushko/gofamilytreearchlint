@@ -4,8 +4,12 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
-cp -R "$root/cmd" "$root/internal" "$root/go.mod" "$root/Taskfile.yml" "$scratch/"
+cp -R "$root/cmd" "$root/internal" "$root/go.mod" "$root/go.sum" "$root/Taskfile.yml" "$scratch/"
 export GOBIN="$scratch/installed tools"
+# Keep dependency downloads outside the disposable GOPATH used below. Module
+# cache directories are read-only and would prevent the scratch cleanup.
+GOMODCACHE=$(go env GOMODCACHE)
+export GOMODCACHE
 unset GOOS GOARCH
 os=$(go env GOOS)
 arch=$(go env GOARCH)
