@@ -28,12 +28,13 @@ type Position struct {
 // ObjectID identifies a source object within a snapshot.
 type ObjectID string
 
-// FactKind distinguishes calls, references, imports and bindings.
+// FactKind distinguishes calls, references, selectors, imports and bindings.
 type FactKind string
 
 // Source relationship kinds are independent of architectural policy.
 const (
 	Reference FactKind = "reference"
+	Selector  FactKind = "selector"
 	Import    FactKind = "import"
 	Call      FactKind = "call"
 	Binding   FactKind = "binding"
@@ -54,6 +55,9 @@ type Definition struct {
 // and objects without selected syntax have symbolic targets, not invented
 // definitions. Resolved is false for dynamic calls and anonymous binding
 // targets; binding types remain available even without a named target.
+// Selector facts supplement Reference facts for selected fields, methods and
+// package-qualified names. Both identify the selected object at the selector's
+// identifier position; a selector does not imply a statically resolved call.
 type Fact struct {
 	Kind           FactKind
 	Source, Target ObjectID

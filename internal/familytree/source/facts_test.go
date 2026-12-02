@@ -220,6 +220,70 @@ Embedded{}.M()
 	}
 }
 
+func TestExtractSelectorFacts(t *testing.T) {
+	const code = `package selectors
+import "example.test/selectors/dep"
+type T struct{ Field int }
+var Bare int
+func (T) Method() {}
+func Run(v T) {
+_ = v.Field
+_ = Bare
+_ = v.Method
+_ = T.Method
+_ = dep.Value
+}
+`
+	dir := fixture(t, map[string]string{
+		moduleFile:     "module example.test/selectors\n\ngo 1.26.0\n",
+		"selectors.go": code,
+		"dep/dep.go":   "package dep\nvar Value int\n",
+	})
+	input, err := Load(t.Context(), Config{Dir: dir, Env: []string{workspaceOff}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := Extract(t.Context(), input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defs := make(map[ObjectID]Definition)
+	for _, def := range snapshot.Definitions {
+		defs[def.ID] = def
+	}
+	selectors, references := make(map[int]Fact), make(map[int]Fact)
+	for _, fact := range snapshot.Facts {
+		if fact.Position.File != filepath.Join(dir, "selectors.go") {
+			continue
+		}
+		switch string(fact.Kind) {
+		case "selector":
+			if _, exists := selectors[fact.Position.Line]; exists {
+				t.Errorf("duplicate selector: %#v", fact)
+			}
+			selectors[fact.Position.Line] = fact
+		case "reference":
+			if name := defs[fact.Target].Name; name == "Field" || name == "Bare" || name == "Method" || name == "Value" {
+				references[fact.Position.Line] = fact
+			}
+		}
+	}
+	for line, name := range map[int]string{7: "Field", 9: "Method", 10: "Method", 11: "Value"} {
+		fact, ok := selectors[line]
+		text := strings.Split(code, "\n")[line-1]
+		column := strings.Index(text, name) + 1
+		offset := len(strings.Join(strings.Split(code, "\n")[:line-1], "\n")) + column
+		wantPosition := Position{File: filepath.Join(dir, "selectors.go"), Line: line, Column: column, Offset: offset}
+		ref := references[line]
+		if !ok || !fact.Resolved || defs[fact.Target].Name != name || defs[fact.Source].Name != "Run" || fact.Position != wantPosition || fact.Target != ref.Target || fact.Position != ref.Position {
+			t.Errorf("line %d selector = %#v, reference = %#v; want %s at %#v", line, fact, ref, name, wantPosition)
+		}
+	}
+	if len(selectors) != 4 || defs[references[8].Target].Name != "Bare" {
+		t.Errorf("selectors = %v; bare reference = %#v", selectors, references[8])
+	}
+}
+
 func TestExtractFunctionFieldsAreDynamic(t *testing.T) {
 	dir := fixture(t, map[string]string{
 		moduleFile:   "module example.test/dynamic\n\ngo 1.26.0\n",

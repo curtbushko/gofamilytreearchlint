@@ -163,6 +163,10 @@ func (visitor factVisitor) record(node ast.Node) {
 		if obj := visitor.pkg.Info.Uses[node]; obj != nil {
 			visitor.add(Reference, node.Pos(), visitor.collector.objectID(obj), true, "")
 		}
+	case *ast.SelectorExpr:
+		if obj := visitor.pkg.Info.Uses[node.Sel]; obj != nil {
+			visitor.add(Selector, node.Sel.Pos(), visitor.collector.objectID(obj), true, "")
+		}
 	case *ast.ImportSpec:
 		obj := visitor.pkg.Info.Implicits[node]
 		if node.Name != nil {
