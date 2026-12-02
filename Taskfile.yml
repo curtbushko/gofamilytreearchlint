@@ -8,8 +8,16 @@ vars:
     sh: go env GOOS
   ARCH:
     sh: go env GOARCH
-  BINARY:
-    sh: basename -s .git $(git remote get-url origin)
+  BINARY: gofamilytreearchlint
+  EXE: '{{if eq .OS "windows"}}.exe{{end}}'
+  INSTALL_DIR:
+    sh: |
+      destination=$(go env GOBIN)
+      if [ -z "$destination" ]; then
+        workspace=$(go env GOPATH)
+        destination="${workspace%%:*}/bin"
+      fi
+      printf '%s\n' "$destination"
 
 tasks:
   default:
@@ -17,17 +25,25 @@ tasks:
     cmds:
       - task --list
 
+  check:
+    desc: Run all candidate verification gates
+    cmds:
+      - task: fmt-check
+      - task: lint
+      - task: test
+      - task: build
+      - task: test:integration
+
   build:
     desc: Build the binary
     cmds:
-      - mkdir -p {{.ROOT_DIR}}/bin/{{.OS}}-{{.ARCH}}
-      - GOOS={{.OS}} GOARCH={{.ARCH}} go build -o {{.ROOT_DIR}}/bin/{{.OS}}-{{.ARCH}}/{{.BINARY}} ./cmd
-      - chmod +x {{.ROOT_DIR}}/bin/{{.OS}}-{{.ARCH}}/{{.BINARY}}
+      - mkdir -p "{{.ROOT_DIR}}/bin/{{.OS}}-{{.ARCH}}"
+      - GOOS={{.OS}} GOARCH={{.ARCH}} go build -o "{{.ROOT_DIR}}/bin/{{.OS}}-{{.ARCH}}/{{.BINARY}}{{.EXE}}" ./cmd
 
   run:
     desc: Run the binary
     cmds:
-      - "{{.ROOT_DIR}}/bin/{{.OS}}-{{.ARCH}}/{{.BINARY}}"
+      - '"{{.ROOT_DIR}}/bin/{{.OS}}-{{.ARCH}}/{{.BINARY}}{{.EXE}}"'
 
   clean:
     desc: Clean /bin directory
@@ -35,9 +51,11 @@ tasks:
       - rm -rf {{.ROOT_DIR}}/bin
 
   install:
-    desc: Install the binary using go install
+    desc: Build and install the named binary in GOBIN (or the first GOPATH/bin)
     cmds:
-      - GOOS={{.OS}} GOARCH={{.ARCH}} go install ./cmd
+      - mkdir -p "{{.INSTALL_DIR}}"
+      # go install ./cmd would name the executable "cmd", not the project name.
+      - GOOS={{.OS}} GOARCH={{.ARCH}} go build -o "{{.INSTALL_DIR}}/{{.BINARY}}{{.EXE}}" ./cmd
 
   lint:
     desc: Run all linters
@@ -90,6 +108,25 @@ tasks:
     desc: Run race tests
     cmds:
       - go test -race ./...
+
+  fmt-check:
+    desc: Check Go formatting without modifying source
+    cmds:
+      - |
+        set -euo pipefail
+        unformatted=$(git ls-files -z --cached --others --exclude-standard '*.go' | xargs -0 -r gofmt -l)
+        if [ -n "$unformatted" ]; then
+          printf '%s\n' "$unformatted" >&2
+          exit 1
+        fi
+
+  test:integration:
+    desc: Run integration-tagged Go tests and Task gate regressions
+    cmds:
+      - go test -tags=integration ./...
+      - bash "{{.ROOT_DIR}}/tests/fmt-check.sh"
+      - bash "{{.ROOT_DIR}}/tests/check.sh"
+      - bash "{{.ROOT_DIR}}/tests/build-install.sh"
 
   tidy:
     desc: Run go mod tidy
