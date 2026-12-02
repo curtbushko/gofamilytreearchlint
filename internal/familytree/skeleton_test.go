@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/tools/go/packages"
+
 	"github.com/curtbushko/gofamilytreearchlint/internal/familytree/source"
 )
 
@@ -27,13 +29,6 @@ func TestUnsupportedOperations(t *testing.T) {
 			result, err := Analyze(context.Background(), Options{})
 			if !reflect.DeepEqual(result, Result{}) {
 				t.Errorf("partial result: %#v", result)
-			}
-			return err
-		}},
-		{"load", func() error {
-			snapshot, err := load(context.Background(), Options{})
-			if !reflect.DeepEqual(snapshot, source.Snapshot{}) {
-				t.Errorf("partial snapshot: %#v", snapshot)
 			}
 			return err
 		}},
@@ -213,8 +208,9 @@ func TestCheckSequenceAndInput(t *testing.T) {
 }
 
 func TestSourceErrorRemainsInspectable(t *testing.T) {
-	_, err := Analyze(context.Background(), Options{})
-	if !errors.Is(err, ErrNotImplemented) || !errors.Is(err, source.ErrNotImplemented) {
+	_, err := Analyze(t.Context(), Options{Build: source.Config{Dir: t.TempDir(), Env: []string{"GOWORK=off"}}})
+	var packageErr packages.Error
+	if !errors.As(err, &packageErr) || errors.Is(err, ErrNotImplemented) {
 		t.Fatalf("lost source error: %v", err)
 	}
 }

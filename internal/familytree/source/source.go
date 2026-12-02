@@ -1,11 +1,9 @@
 // Package source owns Go tooling facts only. It never imports the parent
-// familytree resource or assigns architectural policy. Loading is not implemented.
+// familytree resource or assigns architectural policy.
 package source
 
 import (
-	"context"
 	"errors"
-	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
@@ -30,10 +28,23 @@ type Position struct {
 // ObjectID identifies a source object within a snapshot.
 type ObjectID string
 
-// FactKind distinguishes calls, references, imports and bindings.
+// FactKind distinguishes calls, references, selectors, imports and bindings.
 type FactKind string
 
+// Source relationship kinds are independent of architectural policy.
+const (
+	Reference FactKind = "reference"
+	Selector  FactKind = "selector"
+	Import    FactKind = "import"
+	Call      FactKind = "call"
+	Binding   FactKind = "binding"
+)
+
 // Definition retains its analysis-local Go object; it is not a wire format.
+// File, closure and grouped-declaration containers have no Object. Aliases retain their declared
+// objects; generated definitions are treated exactly like ordinary source.
+// Implicit type-switch locals are positioned at their declaring case clause,
+// since distinct case objects share the guard identifier's Go object position.
 type Definition struct {
 	ID                    ObjectID
 	Name, PackageID, File string
@@ -42,12 +53,23 @@ type Definition struct {
 }
 
 // Fact records an observed relationship, including unresolved targets.
+// Import targets use "package:" followed by the loaded package ID. Builtins
+// and objects without selected syntax have symbolic targets, not invented
+// definitions. Resolved is false for dynamic calls and anonymous binding
+// targets; binding types remain available even without a named target.
+// Selector facts supplement Reference facts for selected fields, methods and
+// package-qualified names. Both identify the selected object at the selector's
+// identifier position; a selector does not imply a statically resolved call.
 type Fact struct {
 	Kind           FactKind
 	Source, Target ObjectID
 	Position       Position
 	Resolved       bool
 	Detail         string
+	// Binding types retain the actual Go types, including pointer method sets
+	// and alias spelling. Target identifies a named interface when available.
+	// Destinations are runtime interfaces, not type-parameter constraints.
+	FromType, ToType types.Type
 }
 
 // Package contains build-selected syntax and type information.
@@ -66,17 +88,10 @@ type Limitation struct {
 }
 
 // Snapshot is source-only input to the parent resource's analysis.
+// Load populates Packages; Extract derives Definitions, Facts and Limitations.
 type Snapshot struct {
 	Packages    []Package
 	Definitions []Definition
 	Facts       []Fact
 	Limitations []Limitation
-}
-
-// Load is an honest stub: it neither loads files nor returns an empty success.
-func Load(ctx context.Context, _ Config) (Snapshot, error) {
-	if err := ctx.Err(); err != nil {
-		return Snapshot{}, fmt.Errorf("load source: %w", err)
-	}
-	return Snapshot{}, fmt.Errorf("load source: %w", ErrNotImplemented)
 }

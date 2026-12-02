@@ -1,0 +1,93 @@
+package source
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"golang.org/x/tools/go/packages"
+)
+
+// ErrNoPackages identifies a selection that matched no Go packages.
+var ErrNoPackages = errors.New("source: no packages selected")
+
+// Load obtains syntax and types for the selected build and its resolved imports.
+// Empty Patterns selects ./... in Dir (or the current directory). Env overlays
+// the process environment; explicit GOOS/GOARCH take precedence. The Go toolchain
+// and build configuration must be trusted. Custom GOPACKAGESDRIVER programs are
+// disabled: loading uses the installed Go tool, never a shell or go generate.
+// Test variants are included only when requested; this assigns no test policy.
+// A load/type error anywhere in the import graph returns no partial snapshot.
+func Load(ctx context.Context, cfg Config) (Snapshot, error) {
+	if err := ctx.Err(); err != nil {
+		return Snapshot{}, fmt.Errorf("load source: %w", err)
+	}
+	env := append(os.Environ(), cfg.Env...)
+	if cfg.GOOS != "" {
+		env = append(env, "GOOS="+cfg.GOOS)
+	}
+	if cfg.GOARCH != "" {
+		env = append(env, "GOARCH="+cfg.GOARCH)
+	}
+	env = append(env, "GOPACKAGESDRIVER=off")
+	patterns := cfg.Patterns
+	if len(patterns) == 0 {
+		patterns = []string{"./..."}
+	}
+	var flags []string
+	if len(cfg.BuildTags) != 0 {
+		flags = []string{"-tags=" + strings.Join(cfg.BuildTags, ",")}
+	}
+	roots, err := packages.Load(&packages.Config{
+		Context: ctx, Dir: cfg.Dir, Env: env, Tests: cfg.Tests, BuildFlags: flags,
+		Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles |
+			packages.NeedImports | packages.NeedDeps | packages.NeedTypes |
+			packages.NeedSyntax | packages.NeedTypesInfo | packages.NeedModule,
+	}, patterns...)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return Snapshot{}, fmt.Errorf("load source: %w", ctxErr)
+	}
+	if err != nil {
+		return Snapshot{}, fmt.Errorf("load source: %w", err)
+	}
+	if len(roots) == 0 {
+		return Snapshot{}, fmt.Errorf("load source: %w", ErrNoPackages)
+	}
+	return packageSnapshot(ctx, roots)
+}
+
+func packageSnapshot(ctx context.Context, roots []*packages.Package) (Snapshot, error) {
+	var loaded []*packages.Package
+	packages.Visit(roots, func(pkg *packages.Package) bool {
+		loaded = append(loaded, pkg)
+		return true
+	}, nil)
+	slices.SortFunc(loaded, func(a, b *packages.Package) int { return strings.Compare(a.ID, b.ID) })
+	var snapshot Snapshot
+	var loadErrors []error
+	for _, pkg := range loaded {
+		if err := ctx.Err(); err != nil {
+			return Snapshot{}, fmt.Errorf("load source: %w", err)
+		}
+		for _, err := range pkg.Errors {
+			loadErrors = append(loadErrors, fmt.Errorf("package %s: %w", pkg.ID, err))
+		}
+		result := Package{ID: pkg.ID, ImportPath: pkg.PkgPath, Files: pkg.Syntax,
+			FileSet: pkg.Fset, Info: pkg.TypesInfo, Types: pkg.Types}
+		if pkg.Module != nil {
+			result.ModulePath = pkg.Module.Path
+		}
+		if len(pkg.GoFiles) != 0 {
+			result.Dir = filepath.Dir(pkg.GoFiles[0])
+		}
+		snapshot.Packages = append(snapshot.Packages, result)
+	}
+	if len(loadErrors) != 0 {
+		return Snapshot{}, fmt.Errorf("load source: %w", errors.Join(loadErrors...))
+	}
+	return snapshot, nil
+}
