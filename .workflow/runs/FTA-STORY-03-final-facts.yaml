@@ -1,0 +1,19 @@
+# Explicit same-scope replan after confirmed stopped stale-revision dispatch.
+# ST-ELM is Done on the current selector-fact repair; only ST-FERN remains.
+# Preserve the one remaining ST-FERN repair cycle rather than resetting its budget.
+runID: FTA-STORY-03-current-facts-delivery
+template: {id: runtime-dispatch, version: 1}
+inputs:
+  story: FTA-STORY-03
+  targetNode: gamingrig
+  subtasks: [ST-FERN]
+  sourceRevision:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-03
+    commit: 09c616219275388af4afa448f4fa1e5918e825a9
+  integrationTarget:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-03
+    branch: fta/story-03
+  repairBudget: {maxCycles: 1}
+bindings:
+  director:
+    - template: {id: director, version: 1}
