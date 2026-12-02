@@ -46,20 +46,21 @@ func identity[V any](value V) {}
 		}
 	}
 	lines := strings.Split(code, "\n")
+	const keySite = "value]"
 	scenarios := []struct {
 		line   int
 		owner  string
 		target string
 		sites  []string
 	}{
-		{7, "Put", "I", []string{"value]"}},
-		{8, "PutNamed", "I", []string{"value]"}},
-		{9, "PutGeneric", "I", []string{"value]"}},
-		{10, "PutAlias", "Alias", []string{"value]"}},
-		{11, "PutBoth", "I", []string{"value]", "value }"}},
-		{12, "PutTuple", "I", []string{"value]", "pair() }"}},
-		{14, "Read", "I", []string{"value]"}},
-		{15, "ReadGeneric", "I", []string{"value]"}},
+		{7, "Put", "I", []string{keySite}},
+		{8, "PutNamed", "I", []string{keySite}},
+		{9, "PutGeneric", "I", []string{keySite}},
+		{10, "PutAlias", aliasName, []string{keySite}},
+		{11, "PutBoth", "I", []string{keySite, "value }"}},
+		{12, "PutTuple", "I", []string{keySite, "pair() }"}},
+		{14, "Read", "I", []string{keySite}},
+		{15, "ReadGeneric", "I", []string{keySite}},
 	}
 	for _, scenario := range scenarios {
 		facts := bindings[scenario.line]

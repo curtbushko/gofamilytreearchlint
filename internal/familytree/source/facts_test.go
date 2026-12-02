@@ -19,6 +19,8 @@ const (
 	valueName     = "Value"
 	fieldName     = "Field"
 	methodName    = "Method"
+	runName       = "Run"
+	aliasName     = "Alias"
 )
 
 func factFixture(t *testing.T) Snapshot {
@@ -82,7 +84,7 @@ func TestExtractRelationships(t *testing.T) {
 		names[def.ID] = def.Name
 		definitions[def.Name] = def
 	}
-	for _, name := range []string{"Contract", "Alias", boundName, "Run", valueName, "ValueMethod", "PointerMethod", generatedName, otherName, "callback"} {
+	for _, name := range []string{"Contract", aliasName, boundName, runName, valueName, "ValueMethod", "PointerMethod", generatedName, otherName, "callback"} {
 		def, ok := definitions[name]
 		if !ok || def.Position.Line == 0 || def.Position.Column == 0 || def.File == "" {
 			t.Errorf("missing positioned definition %s", name)
@@ -127,7 +129,7 @@ func TestExtractRelationships(t *testing.T) {
 			}
 		case "binding":
 			bindings++
-			if names[fact.Target] == "Alias" {
+			if names[fact.Target] == aliasName {
 				_, aliasBinding = fact.ToType.(*types.Alias)
 			}
 		case "reference":
@@ -279,7 +281,7 @@ _ = dep.Value
 		offset := len(strings.Join(strings.Split(code, "\n")[:line-1], "\n")) + column
 		wantPosition := Position{File: filepath.Join(dir, "selectors.go"), Line: line, Column: column, Offset: offset}
 		ref := references[line]
-		if !ok || !fact.Resolved || defs[fact.Target].Name != name || defs[fact.Source].Name != "Run" || fact.Position != wantPosition || fact.Target != ref.Target || fact.Position != ref.Position {
+		if !ok || !fact.Resolved || defs[fact.Target].Name != name || defs[fact.Source].Name != runName || fact.Position != wantPosition || fact.Target != ref.Target || fact.Position != ref.Position {
 			t.Errorf("line %d selector = %#v, reference = %#v; want %s at %#v", line, fact, ref, name, wantPosition)
 		}
 	}

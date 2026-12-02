@@ -163,11 +163,6 @@ func (visitor factVisitor) record(node ast.Node) {
 		visitor.reference(Reference, node)
 	case *ast.SelectorExpr:
 		visitor.reference(Selector, node.Sel)
-	case *ast.IndexExpr:
-		// Both map stores and lookups convert the index to the map key type.
-		if mapping, ok := structuralUnderlying(visitor.pkg.Info.TypeOf(node.X)).(*types.Map); ok {
-			visitor.bind(node.Index.Pos(), visitor.pkg.Info.TypeOf(node.Index), mapping.Key())
-		}
 	case *ast.ImportSpec:
 		obj := visitor.pkg.Info.Implicits[node]
 		if node.Name != nil {
@@ -187,6 +182,18 @@ func (visitor factVisitor) record(node ast.Node) {
 	case *ast.ReturnStmt:
 		if visitor.signature != nil {
 			visitor.bindValues(tupleTypes(visitor.signature.Results()), node.Results)
+		}
+	default:
+		visitor.collectionBindings(node)
+	}
+}
+
+func (visitor factVisitor) collectionBindings(node ast.Node) {
+	switch node := node.(type) {
+	case *ast.IndexExpr:
+		// Both map stores and lookups convert the index to the map key type.
+		if mapping, ok := structuralUnderlying(visitor.pkg.Info.TypeOf(node.X)).(*types.Map); ok {
+			visitor.bind(node.Index.Pos(), visitor.pkg.Info.TypeOf(node.Index), mapping.Key())
 		}
 	case *ast.CompositeLit:
 		visitor.composite(node)
@@ -509,6 +516,11 @@ func (visitor factVisitor) bindValues(targets []types.Type, values []ast.Expr) {
 
 func (visitor factVisitor) bind(pos token.Pos, from, to types.Type) {
 	if from == nil || to == nil {
+		return
+	}
+	// A type parameter's underlying interface describes its constraint, not
+	// a runtime interface conversion (even when the constraint embeds one).
+	if _, parameter := types.Unalias(to).(*types.TypeParam); parameter {
 		return
 	}
 	if _, ok := to.Underlying().(*types.Interface); !ok {

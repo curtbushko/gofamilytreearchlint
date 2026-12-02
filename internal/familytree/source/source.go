@@ -66,6 +66,7 @@ type Fact struct {
 	Detail         string
 	// Binding types retain the actual Go types, including pointer method sets
 	// and alias spelling. Target identifies a named interface when available.
+	// Destinations are runtime interfaces, not type-parameter constraints.
 	FromType, ToType types.Type
 }
 
