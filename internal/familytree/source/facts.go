@@ -340,7 +340,7 @@ func (visitor factVisitor) rangeBindings(stmt *ast.RangeStmt) {
 }
 
 func rangeTypes(original types.Type) (types.Type, types.Type) {
-	underlying := original.Underlying()
+	underlying := rangeUnderlying(original)
 	if pointer, ok := underlying.(*types.Pointer); ok {
 		underlying = pointer.Elem().Underlying()
 	}
@@ -360,7 +360,7 @@ func rangeTypes(original types.Type) (types.Type, types.Type) {
 		return types.Default(original), nil
 	case *types.Signature:
 		if typ.Params().Len() == 1 {
-			if yield, ok := typ.Params().At(0).Type().Underlying().(*types.Signature); ok {
+			if yield, ok := rangeUnderlying(typ.Params().At(0).Type()).(*types.Signature); ok {
 				params := tupleTypes(yield.Params())
 				switch len(params) {
 				case 1:
@@ -372,6 +372,102 @@ func rangeTypes(original types.Type) (types.Type, types.Type) {
 		}
 	}
 	return nil, nil
+}
+
+// rangeUnderlying selects a representative of a type parameter's structural
+// constraint. The input is already type-checked: valid ranges require a common
+// underlying type (apart from channel direction), so every surviving term yields
+// the same types. Keep original in rangeTypes for integer ranges, which yield the
+// type parameter itself, not its underlying integer type.
+func rangeUnderlying(typ types.Type) types.Type {
+	if parameter, ok := types.Unalias(typ).(*types.TypeParam); ok {
+		terms := rangeTerms(parameter.Constraint(), make(map[types.Type][]*types.Term))
+		if len(terms) == 0 || terms[0] == nil {
+			return nil
+		}
+		return terms[0].Type().Underlying()
+	}
+	return typ.Underlying()
+}
+
+// rangeTerms intersects embedded constraints and expands unions. A nil term
+// denotes the unrestricted set; an empty slice denotes the empty set. Choosing
+// the first syntactic term without intersection can pick an excluded type.
+func rangeTerms(typ types.Type, cache map[types.Type][]*types.Term) (result []*types.Term) {
+	if terms, ok := cache[typ]; ok {
+		return terms
+	}
+	defer func() { cache[typ] = result }()
+	switch underlying := typ.Underlying().(type) {
+	case *types.Union:
+		var terms []*types.Term
+		for i := 0; i < underlying.Len(); i++ {
+			term := underlying.Term(i)
+			if _, ok := term.Type().Underlying().(*types.Interface); ok {
+				for _, nested := range rangeTerms(term.Type(), cache) {
+					terms = appendRangeTerm(terms, nested)
+				}
+			} else {
+				terms = appendRangeTerm(terms, term)
+			}
+		}
+		return terms
+	case *types.Interface:
+		terms := []*types.Term{nil}
+		for embedded := range underlying.EmbeddedTypes() {
+			var intersection []*types.Term
+			for _, other := range rangeTerms(embedded, cache) {
+				for _, term := range terms {
+					if common, ok := intersectRangeTerm(term, other); ok {
+						intersection = appendRangeTerm(intersection, common)
+					}
+				}
+			}
+			terms = intersection
+		}
+		if underlying.IsComparable() {
+			terms = slices.DeleteFunc(terms, func(term *types.Term) bool {
+				return term != nil && !types.Comparable(term.Type())
+			})
+		}
+		return terms
+	default:
+		return []*types.Term{types.NewTerm(false, typ)}
+	}
+}
+
+// Embedded interface unions may repeat terms. Deduplicate them so shared
+// constraints do not multiply work at each subsequent intersection.
+func appendRangeTerm(terms []*types.Term, term *types.Term) []*types.Term {
+	for _, existing := range terms {
+		if existing == term || (existing != nil && term != nil && existing.Tilde() == term.Tilde() && types.Identical(existing.Type(), term.Type())) {
+			return terms
+		}
+	}
+	return append(terms, term)
+}
+
+func intersectRangeTerm(left, right *types.Term) (*types.Term, bool) {
+	if left == nil {
+		return right, true
+	}
+	if right == nil {
+		return left, true
+	}
+	leftType, rightType := left.Type(), right.Type()
+	if right.Tilde() {
+		leftType = leftType.Underlying()
+	}
+	if left.Tilde() {
+		rightType = rightType.Underlying()
+	}
+	if !types.Identical(leftType, rightType) {
+		return nil, false
+	}
+	if left.Tilde() {
+		return right, true
+	}
+	return left, true
 }
 
 func tupleTypes(tuple *types.Tuple) []types.Type {

@@ -379,6 +379,78 @@ _,_,_,_ = key,value,number,item
 	}
 }
 
+func TestExtractGenericRangeBindings(t *testing.T) {
+	const code = `package genericranges
+type I interface{ M() }
+type SliceConstraint[T I] interface{ ~[]T }
+type Nested[T I] interface{ SliceConstraint[T] }
+type NamedSlice[T I] []T
+type Intersection[T I] interface{ ~[]*T | ~[]T; ~[]T | ~[]int }
+func Slice[S ~[]T, T I](xs S) { var value I; for _, value = range xs {}; _ = value }
+func Map[S ~map[T]*T, T interface{ I; comparable }](xs S) { var key, value any; for key, value = range xs {}; _, _ = key, value }
+func NestedSlice[T I, S Nested[T]](xs S) { var value I; for _, value = range xs {}; _ = value }
+func Named[T I, S NamedSlice[T]](xs S) { var value I; for _, value = range xs {}; _ = value }
+func Intersect[T I, S Intersection[T]](xs S) { var value I; for _, value = range xs {}; _ = value }
+func Channel[T I, S interface{ ~chan T | ~<-chan T }](xs S) { var value I; for value = range xs {}; _ = value }
+func Array[T I, S ~[2]T](xs S) { var value I; for _, value = range xs {}; _ = value }
+func Pointer[T I, S ~*[2]T](xs S) { var value I; for _, value = range xs {}; _ = value }
+func Iterator[T I, S ~func(func(T, *T) bool)](xs S) { var key, value any; for key, value = range xs {}; _, _ = key, value }
+func Integer[S ~int](xs S) { var value any; for value = range xs {}; _ = value }
+func String[S ~string](xs S) { var key, value any; for key, value = range xs {}; _, _ = key, value }
+func Comparable[T interface{ I; comparable }, S interface{ ~[]*T | ~[2]T; comparable }](xs S) { var value I; for _, value = range xs {}; _ = value }
+func Exact[T I, S interface{ ~[]T; NamedSlice[T] }](xs S) { var value I; for _, value = range xs {}; _ = value }
+func Callback[T I, Y ~func(T) bool, S ~func(Y)](xs S) { var value I; for value = range xs {}; _ = value }
+func Declare[T I, S ~[]T](xs S) { for _, value := range xs { _ = value } }
+func MapValue[S ~map[int]T, T I](xs S) { var value I; for _, value = range xs {}; _ = value }
+type Repeated[T I] interface{ SliceConstraint[T] | Nested[T] }
+func Repeat[T I, S interface{ Repeated[T]; Nested[T] }](xs S) { var value I; for _, value = range xs {}; _ = value }
+`
+	dir := fixture(t, map[string]string{moduleFile: "module example.test/genericranges\n\ngo 1.26.0\n", "ranges.go": code})
+	input, err := Load(t.Context(), Config{Dir: dir, Env: []string{workspaceOff}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := Extract(t.Context(), input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bindings := make(map[int][]Fact)
+	for _, fact := range snapshot.Facts {
+		if fact.Kind == Binding {
+			bindings[fact.Position.Line] = append(bindings[fact.Position.Line], fact)
+		}
+	}
+	wantTypes := map[int][]string{7: {"T"}, 8: {"T", "*T"}, 9: {"T"}, 10: {"T"}, 11: {"T"}, 12: {"T"}, 13: {"T"}, 14: {"T"}, 15: {"T", "*T"}, 16: {"S"}, 17: {"int", "int32"}, 18: {"T"}, 19: {"T"}, 20: {"T"}, 22: {"T"}, 24: {"T"}}
+	for line, want := range wantTypes {
+		facts := bindings[line]
+		if len(facts) != len(want) {
+			t.Errorf("line %d bindings = %v, want %v", line, facts, want)
+			continue
+		}
+		for i, fact := range facts {
+			from := types.TypeString(fact.FromType, func(*types.Package) string { return "" })
+			to := types.TypeString(fact.ToType, func(*types.Package) string { return "" })
+			wantTo, name := "I", "value"
+			if len(want) == 2 || line == 16 {
+				wantTo = "any"
+			}
+			if len(want) == 2 && i == 0 {
+				name = "key"
+			}
+			lines := strings.Split(code, "\n")
+			text := lines[line-1]
+			column := strings.Index(text, "for ") + strings.Index(text[strings.Index(text, "for "):], name) + 1
+			offset := len(strings.Join(lines[:line-1], "\n")) + column
+			if from != want[i] || to != wantTo || fact.Position != (Position{File: filepath.Join(dir, "ranges.go"), Line: line, Column: column, Offset: offset}) {
+				t.Errorf("line %d binding = %#v (%s -> %s), want %s -> %s at column %d offset %d", line, fact, from, to, want[i], wantTo, column, offset)
+			}
+		}
+	}
+	if len(snapshot.Limitations) != 0 || len(bindings) != len(wantTypes) {
+		t.Errorf("unexpected limitations/binding sites: %v / %v", snapshot.Limitations, bindings)
+	}
+}
+
 func TestExtractReflectionAndUnsafeLimitations(t *testing.T) {
 	const code = `package runtimecalls
 import "reflect"
