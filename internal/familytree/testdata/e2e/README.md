@@ -1,0 +1,65 @@
+# E2E scaffold (not analyzer conformance)
+
+Run `task test:e2e` from the repository root. This target is also required by
+`task test` and therefore `task check`. Unit and race runs include these tests.
+
+`expectations.json` is the scenario registry and expected diagnostic data. It
+covers every design §7 row, splitting receiver, suppression and build-tag
+variants into named cases. IDs and the test-private JSON transport are provisional,
+not a public machine-output/exit-status contract. Policy-dependent entries name
+the open `1c-*` question and deliberately have no guessed diagnostic expectation.
+Each entry names its real-analysis owning Story.
+
+## What is executable now
+
+- `TestE2EScaffold` copies the fixture module into a fresh `t.TempDir` for each
+  case, validates diagnostic position anchors against Go tokens, sends an
+  independent deterministic test-only rule script through production `check`,
+  encodes a test-private observation, and compares every diagnostic field plus
+  hard-failure state. Warning-only output is not a hard failure. Legal scripts
+  must produce no diagnostics. Expectations are not the fake's input.
+- `TestE2EDeliberateFaults` rejects wrong IDs, missing diagnostics, wrong positions,
+  false-clean status, wrong owners, repair paths and severity, extra diagnostics
+  on legal expectations, and malformed output. Setup damage and unknown scripts
+  are tested separately, including recovery without modifying tracked fixtures.
+- `TestE2EFixtureBuilds` type-checks the whole corpus in isolated temporary copies
+  for every tag selection recorded in the registry. Architectural negatives are
+  valid Go; the upward case has no reverse parent import and therefore no cycle.
+  Incidental implementations have no assignment in the default configuration;
+  explicit binding lives behind the `binding` tag. `alternate` switches a legal
+  child dependency to a grandchild dependency.
+- `TestE2ELoadFailure` keeps deliberately invalid Go in a separate fixture module,
+  not among architectural negatives.
+- `TestE2EProcessSmoke` builds the real skeleton into temporary storage, executes
+  it from a fixture working directory, captures both streams, and requires
+  non-success, no stdout and an explicit unavailable report. It does not freeze
+  the exact nonzero status or any proposed CLI flags.
+
+All subprocesses have a one-minute context, a one-second pipe wait bound and
+closed/default stdin. Go workspace discovery, proxies, checksum lookups, ambient
+GOFLAGS, user Go config and automatic toolchain downloads are disabled. Modules
+use only the standard library. Fixture copying rejects symlinks and special
+files; all disposable files are owned and cleaned by `testing` even on failures.
+Generated `.pb.go` files are dependency-free stand-ins, not protobuf compiler or
+gRPC conformance evidence. No production fake selector or build exists.
+
+## Activation work (not completed here)
+
+`TestE2ERealAnalysisPending/<name>` visibly skips **every** case. A green scaffold
+cannot satisfy real-analysis or release acceptance. Later serialized owners must
+replace each corresponding skip with real `Analyze` assertions, then CLI tests
+once the public contract is approved, adding their own RED/GREEN regressions.
+
+The module is a shared source corpus with intentionally coexisting violations.
+An entry's `File` identifies the relevant source example, not a promise that
+analyzing the entire corpus produces only that entry's diagnostics. Activation
+must select/split fixture inputs for the analyzer's accepted loading/root contract
+and add all resulting diagnostics; do not filter unexpected errors to pass a case.
+The scaffold's generic scripted reasons/fixes must also become rule-specific
+hierarchy-first repair assertions when those rules land.
+
+The shared-contract and independent-to-governed examples await `1c-a`; directory
+names do not declare independence. Unknown/malformed/unused suppression output
+awaits `1c-e`. Proposed FTA IDs, entry/workspace/test-scope behavior and generated
+interface/alias policies remain unresolved; this scaffold does not settle them.
+A real-project pilot and no-stub release gates remain FTA-STORY-09 work.
