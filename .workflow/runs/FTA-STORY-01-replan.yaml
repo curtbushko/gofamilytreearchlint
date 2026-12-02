@@ -1,0 +1,16 @@
+runID: FTA-STORY-01-source-bound-delivery
+template: {id: runtime-dispatch, version: 1}
+inputs:
+  story: FTA-STORY-01
+  targetNode: gamingrig
+  subtasks: [ST-ALDER, ST-BIRCH]
+  sourceRevision:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-01
+    commit: 7b64525e92a2b11efa8f7e3f1b58d1adf4eb0c57
+  integrationTarget:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-01
+    branch: fta/story-01
+  repairBudget: {maxCycles: 3}
+bindings:
+  director:
+    - template: {id: director, version: 1}
