@@ -91,6 +91,22 @@ tasks:
     cmds:
       - go test -race ./...
 
+  fmt-check:
+    desc: Check Go formatting without modifying source
+    cmds:
+      - |
+        set -eu
+        unformatted=$(git ls-files -z --cached --others --exclude-standard '*.go' | xargs -0 -r gofmt -l)
+        if [ -n "$unformatted" ]; then
+          printf '%s\n' "$unformatted" >&2
+          exit 1
+        fi
+
+  test:integration:
+    desc: Run integration-tagged Go tests
+    cmds:
+      - go test -tags=integration ./...
+
   tidy:
     desc: Run go mod tidy
     cmds:
