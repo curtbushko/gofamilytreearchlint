@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"temp/internal/familytree/source"
+	"github.com/curtbushko/gofamilytreearchlint/internal/familytree/source"
 )
 
 const (

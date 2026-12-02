@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"go/token"
 
-	"temp/internal/familytree/source"
+	"github.com/curtbushko/gofamilytreearchlint/internal/familytree/source"
 )
 
 // SymbolID identifies an observed symbol.

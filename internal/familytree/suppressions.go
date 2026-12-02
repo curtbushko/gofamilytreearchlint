@@ -3,7 +3,7 @@ package familytree
 import (
 	"go/token"
 
-	"temp/internal/familytree/source"
+	"github.com/curtbushko/gofamilytreearchlint/internal/familytree/source"
 )
 
 // Directive retains a declaration-local warning request and its explanation.

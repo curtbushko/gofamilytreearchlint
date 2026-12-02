@@ -1,5 +1,5 @@
 {
-  description = "Golang flake";
+  description = "gofamilytreearchlint development tools";
 
   # 26.05 retains Intel Mac support; newer unstable revisions have dropped it.
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
@@ -8,7 +8,7 @@
 
   outputs = { self, nixpkgs, golang-shared-configs }:
     let
-      goVersion = 26; # Change this to update the whole stack
+      goVersion = 26; # Keep aligned with go.mod and the shared lint target.
 
       supportedSystems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
       forEachSupportedSystem = f: nixpkgs.lib.genAttrs supportedSystems (system: f {

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"temp/internal/familytree/source"
+	"github.com/curtbushko/gofamilytreearchlint/internal/familytree/source"
 )
 
 // load is the immediate-parent call to the source child. Keep both sentinels

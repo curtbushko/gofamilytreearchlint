@@ -1,18 +1,13 @@
+// Command gofamilytreearchlint wires the provisional familytree runner.
 package main
 
 import (
-	"fmt"
-	"io"
+	"context"
 	"os"
+
+	"github.com/curtbushko/gofamilytreearchlint/internal/familytree"
 )
 
-func greeting(w io.Writer) error {
-	_, err := fmt.Fprintln(w, "Hello, World!")
-	return err
-}
-
 func main() {
-	if err := greeting(os.Stdout); err != nil {
-		os.Exit(1)
-	}
+	os.Exit(familytree.Run(context.Background(), os.Args[1:], os.Stdout, os.Stderr))
 }

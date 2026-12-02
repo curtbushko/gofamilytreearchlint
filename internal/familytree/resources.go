@@ -3,7 +3,7 @@ package familytree
 import (
 	"fmt"
 
-	"temp/internal/familytree/source"
+	"github.com/curtbushko/gofamilytreearchlint/internal/familytree/source"
 )
 
 // ResourceID identifies a disk-owned resource.

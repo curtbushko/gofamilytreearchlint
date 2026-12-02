@@ -1,6 +1,6 @@
 package familytree
 
-import "temp/internal/familytree/source"
+import "github.com/curtbushko/gofamilytreearchlint/internal/familytree/source"
 
 // Options holds in-process analysis inputs, not an approved CLI contract.
 type Options struct {

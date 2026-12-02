@@ -12,7 +12,7 @@ import (
 	"errors"
 	"fmt"
 
-	"temp/internal/familytree/source"
+	"github.com/curtbushko/gofamilytreearchlint/internal/familytree/source"
 )
 
 // ErrNotImplemented identifies unavailable architectural analysis.
