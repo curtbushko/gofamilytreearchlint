@@ -1,0 +1,19 @@
+# Accepted normal operation: run from the repository root, discovering
+# Go layout/resources/command roots automatically (FTA-20261203-162626).
+# Do not reinstate mandatory --repo/--root setup. Story 07 is integrated.
+runID: FTA-STORY-08-delivery
+template: {id: runtime-dispatch, version: 1}
+inputs:
+  story: FTA-STORY-08
+  targetNode: gamingrig
+  subtasks: [ST-KITE, ST-LYNX]
+  sourceRevision:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-08
+    commit: 3ae31b65d51e4d1f298e92473714dc9e369e0f45
+  integrationTarget:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-08
+    branch: fta/story-08
+  repairBudget: {maxCycles: 3}
+bindings:
+  director:
+    - template: {id: director, version: 1}
