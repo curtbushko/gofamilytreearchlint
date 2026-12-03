@@ -49,16 +49,26 @@ type Resource struct {
 	Class      PackageClass
 }
 
+// SyntaxFile identifies a syntax file within a loaded package. Compiler cache
+// filenames may be shared by distinct packages; Definition.PackageID and File
+// supply this key without changing ordinary source/object identity.
+type SyntaxFile struct {
+	PackageID string
+	Filename  string
+}
+
 // ResourceTree is a forest. Root is populated only for a single governed root;
 // Roots is the authoritative, sorted list. Global owners are not governed roots.
-// FileOwners keys are canonical absolute syntax filenames, including tests and
-// generated files. Compiler-synthesized syntax uses validated original input
-// directories from source.Load. Definitions keep their source/object identity.
+// FileOwners keys are canonical absolute ordinary source filenames, including
+// tests and handwritten generated files. SyntaxOwners is the authoritative map
+// for package-qualified syntax, including compiler-synthesized files whose cache
+// filenames are not unique. Those use validated original inputs from source.Load.
 type ResourceTree struct {
 	Root           ResourceID
 	Roots          []ResourceID
 	Resources      map[ResourceID]Resource
 	FileOwners     map[string]ResourceID
+	SyntaxOwners   map[SyntaxFile]ResourceID
 	PackageClasses map[string]PackageClass
 	PackageOwners  map[string]ResourceID
 }
@@ -205,7 +215,7 @@ func buildResources(snapshot source.Snapshot, opts Options) (ResourceTree, error
 	if err != nil {
 		return ResourceTree{}, fmt.Errorf("build resources: %w", err)
 	}
-	tree := ResourceTree{Resources: make(map[ResourceID]Resource), FileOwners: make(map[string]ResourceID), PackageClasses: make(map[string]PackageClass), PackageOwners: make(map[string]ResourceID)}
+	tree := ResourceTree{Resources: make(map[ResourceID]Resource), FileOwners: make(map[string]ResourceID), SyntaxOwners: make(map[SyntaxFile]ResourceID), PackageClasses: make(map[string]PackageClass), PackageOwners: make(map[string]ResourceID)}
 	for _, root := range layout.governed {
 		id := tree.addOwner(layout, root, root, GovernedPackage)
 		tree.Roots = append(tree.Roots, id)
@@ -221,8 +231,13 @@ func buildResources(snapshot source.Snapshot, opts Options) (ResourceTree, error
 	return tree, nil
 }
 
-func packageDiskFiles(pkg source.Package) ([]string, string, error) {
-	files := make([]string, 0, len(pkg.Files))
+type syntaxDiskFile struct {
+	path     string
+	compiler bool
+}
+
+func packageDiskFiles(pkg source.Package) ([]syntaxDiskFile, string, error) {
+	files := make([]syntaxDiskFile, 0, len(pkg.Files))
 	dir := ""
 	for _, file := range pkg.Files {
 		if pkg.FileSet == nil || file == nil {
@@ -236,8 +251,8 @@ func packageDiskFiles(pkg source.Package) ([]string, string, error) {
 		if err != nil {
 			return nil, "", fmt.Errorf("source file %q: %w", name, err)
 		}
-		files = append(files, path)
 		origins := pkg.CompilerOrigins(file)
+		files = append(files, syntaxDiskFile{path: path, compiler: len(origins) != 0})
 		if len(origins) == 0 {
 			origins = []string{path}
 		}
@@ -284,7 +299,10 @@ func (t ResourceTree) addPackage(layout ownershipLayout, pkg source.Package) err
 	}
 	t.PackageOwners[pkg.ID] = owner
 	for _, file := range files {
-		t.FileOwners[file] = owner
+		t.SyntaxOwners[SyntaxFile{PackageID: pkg.ID, Filename: file.path}] = owner
+		if !file.compiler {
+			t.FileOwners[file.path] = owner
+		}
 	}
 	return nil
 }
