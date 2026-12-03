@@ -1,0 +1,19 @@
+# Fresh scope snapshot after clarifying ownership-stage evidence versus later rule verdicts.
+# Human policies are unchanged; full enforcement remains in S05/S06 criteria.
+# The prior stopped Director was explicitly released before this preparation.
+runID: FTA-STORY-04-ownership-evidence-delivery
+template: {id: runtime-dispatch, version: 1}
+inputs:
+  story: FTA-STORY-04
+  targetNode: gamingrig
+  subtasks: [ST-DOVE]
+  sourceRevision:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-04
+    commit: 8a74c33a2001f13c12058aafa27ea12c5abc348d
+  integrationTarget:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-04
+    branch: fta/story-04
+  repairBudget: {maxCycles: 3}
+bindings:
+  director:
+    - template: {id: director, version: 1}
