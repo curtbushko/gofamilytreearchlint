@@ -10,6 +10,10 @@ Story YAML keys and criterion IDs remain stable. Their earlier draft/pending-sco
 
 The human explicitly resolved the Story 4 policy blocker: repository-root `pkg/` is global without an allowlist; top-level governed roots may call other top-level roots with all descendant restrictions retained; tests follow production boundaries; generated code can live anywhere and follows ordinary ownership rules. See `docs/decision-register.md` (FTA-20261203-005049 through FTA-20261203-005052) and the updated design. These replace conflicting older proposal text, not the remaining diagnostic/CLI public-contract questions. Alias source identity follows the existing definition-based model; no separate alias exception was approved.
 
+## Accepted warning-suppression validation
+
+The human accepted FTA-20261203-062912 and explicitly requires rule-format checking. FTA008 unknown ID, FTA009 malformed directive/ID or missing explanation, FTA010 unused warning suppression, and FTA011 attempted suppression of a known error rule all have Error severity and are unsuppressible. Validate uppercase `FTA` plus exactly three ASCII digits and the full declaration-local `//familytree:ignore FTA007 -- <non-empty explanation>` structure. Preserve FTA001–FTA007 and every underlying hard-rule failure. This resolves 1c-e; public CLI/output contracts remain separate. See the decision register for approval evidence and precedence.
+
 ## Stage verification boundaries
 
 Story 04 delivers ownership/classification and exact resource relations. Its initial policy-corrected wording accidentally demanded rule verdicts from the later dependency/interface stages; independent scenario acceptance correctly left those claims unverified. The refined S04 criteria require actual ownership evidence (including relocation into pkg, unused children and generated service interfaces), while S05-AC2/4 and S06-AC4 retain the full real-checker enforcement scenarios. Stable criterion IDs and prior engine snapshots are preserved. This is delivery decomposition, not a policy change, test waiver or assertion that unavailable rule engines pass.

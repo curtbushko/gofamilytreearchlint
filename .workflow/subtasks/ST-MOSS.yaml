@@ -3,6 +3,16 @@ issuetype: Sub-task
 parent: FTA-STORY-09
 summary: '`Taskfile.yml`, CI/pre-commit integration, README, toolchain consistency'
 description: |
+  ## Accepted suppression format and validation contract
+
+  The human explicitly approved FTA-20261203-062912 and added: “The format of the rule should be checked.” See docs/decision-register.md and design sections 2, 5 and 8e. This resolves 1c-e; do not request approval of these IDs/severities again. Public CLI/output schema choices 1c-f remain separate.
+
+  - Preserve/freeze FTA001–FTA007; add FTA008 unknown correctly formatted ID, FTA009 malformed directive/ID or missing explanation, FTA010 unused valid warning suppression, FTA011 attempted suppression of a known non-warning/error rule. All four validation diagnostics have Error severity and fail lint; they are unsuppressible.
+  - Parse and validate the complete line-comment directive `//familytree:ignore FTA007 -- <non-empty explanation>`. Validate the ID as uppercase FTA plus exactly three ASCII decimal digits before registry lookup: FTA7/fta007 are malformed (009), while FTA999 has valid shape but is unknown (008). Do not silently repair tokens.
+  - A valid-shaped known error ID such as FTA001 or FTA008 is forbidden to suppress (011), not unknown. Invalid directives never take effect or become warning exemptions. Syntax validation precedes registry lookup; reserve unused diagnostics for valid FTA007 directives that actually suppress no matching warning.
+  - Only the named FTA007 warning on the immediately following declaration can be filtered. Keep required explanation, declaration association and source positions; deduplicate repeated compiler/test representations of a physical directive. Preserve all underlying FTA001–FTA006 diagnostics and all error-severity diagnostics regardless of comments. Tests must assert hard IDs remain, not merely that some validation error makes the process nonzero.
+  - Use TDD with real AST comments and real warning/hard-rule results, positive/negative and failure/recovery cases; do not claim a CLI exit observation until Story 08 provides the CLI. Here Error severity and returned diagnostics establish the accepted core validation contract; S08-AC3 supplies process exit evidence.
+
   ## Accepted human policy corrections
 
   Approval source: the human's explicit reply recorded in docs/decision-register.md, IDs FTA-20261203-005049 through FTA-20261203-005052. These decisions supersede conflicting historical proposal text below; do not ask again for the allowlist, test exemption or generated-code placement choices.
@@ -12,7 +22,7 @@ description: |
   - Tests obey production resource boundaries. An API test must not import Server when they are sibling descendants. No integration-test exemption.
   - Generated code may belong anywhere and follows the same ownership/dependency rules as handwritten code. Preserve ordinary definition/object identity for aliases, without inventing a generated/alias bypass or claiming a separately approved alias-specific exception.
 
-  These are accepted intent, not evidence of completed implementation. Use TDD and current independent Go code/test and triggered specialist review. Material diagnostic/CLI contract choices 1c-e/f remain open.
+  These are accepted intent, not evidence of completed implementation. Use TDD and current independent Go code/test and triggered specialist review. Diagnostic validation 1c-e is accepted by FTA-20261203-062912; public CLI/output contract 1c-f remains open.
 
   Authorized delivery under Epic FTA and Story FTA-STORY-09. Approval source: .workflow/execution.md and the human instruction to use go-team to deliver the Stories.
 
@@ -68,7 +78,7 @@ description: |
   | 1c-b | ✓ Agreed — Top-level governed roots may call other roots, but not their descendants; descendants have no cross-root privilege. See FTA-20261203-005050. | ST-DOVE, ST-GROVE, ST-LYNX, ST-TERN |
   | 1c-c | ✓ Agreed — Tests obey production boundaries; no API-to-Server sibling import or integration-test exemption. See FTA-20261203-005051. | ST-DOVE, ST-TERN |
   | 1c-d | ✓ Agreed — Generated code may live anywhere and follows ordinary rules. Keep definition-based alias ownership, with no new exception. See FTA-20261203-005052. | ST-DOVE, ST-HAWK |
-  | 1c-e | ◆ Decision — freeze proposed FTA001–FTA007 IDs plus malformed/unknown/unused/hard-rule-directive diagnostic IDs and severity (§8e) before publishing machine contracts. | ST-IRIS, ST-JADE, ST-KITE |
+  | 1c-e | ✓ Agreed — FTA-20261203-062912 freezes FTA001–FTA011; invalid/unknown/unused/non-warning suppression requests are errors, and the complete directive plus rule-ID format must be validated. | ST-JADE, ST-KITE, ST-LYNX |
   | 1c-f | ◆ Decision — CLI and machine-output public contract: commands/options, classification input, graph/diagnostic schema, exit statuses. The design's sample syntax is not accepted. Use an in-process runner until this is settled. Restore/provide the linked architecture document or confirm this design is the complete applicable architecture input before final conformance acceptance. | ST-LYNX, ST-MOSS, ST-TERN |
 
   Routine choices such as helper names do not require further approval within accepted scope. Resolving these choices must update the design/decision record with actual approval evidence; this plan must not silently turn recommendations into agreements.

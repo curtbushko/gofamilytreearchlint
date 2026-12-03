@@ -67,7 +67,7 @@ There is **no required call** from every parent to every child. The call graph a
 
 ## 2. Rules
 
-Every hard-rule violation fails the linter. **Hard errors have no exceptions or suppression comments.** Rule identifiers below are proposed stable diagnostic names for implementation; the architecture, not the numbering, is already agreed.
+Every hard-rule violation fails the linter. **Hard errors have no exceptions or suppression comments.** FTA001–FTA007 and the suppression-validation identifiers FTA008–FTA011 are frozen by accepted decision FTA-20261203-062912.
 
 | ID | Severity | Check |
 |---|---|---|
@@ -78,6 +78,10 @@ Every hard-rule violation fails the linter. **Hard errors have no exceptions or 
 | `FTA005` | Error | Separately identify an explicit binding to a non-immediate-ancestor interface when it violates Rule 4. It is not an extra ban on parent-owned sibling composition. |
 | `FTA006` | Error | An independent package must not import or reference resource-owned concrete types or implementation symbols. |
 | `FTA007` | Warning | Duplicate application-defined interface name along an ancestor–descendant path. Sibling branches may reuse names. |
+| `FTA008` | Error | Unknown, correctly formatted rule ID in an ignore directive. |
+| `FTA009` | Error | Malformed ignore directive, malformed rule ID, or missing required explanation. |
+| `FTA010` | Error | Unused valid warning suppression. |
+| `FTA011` | Error | Attempt to suppress a known non-warning/error rule. |
 
 ### Interface locality
 
@@ -224,7 +228,10 @@ type Connection interface { /* ... */ }
 
 - Applies to the immediately following declaration and the named warning only.
 - The explanation after `--` is required.
-- Unknown rule IDs, malformed directives, and unused suppressions produce diagnostics.
+- Validate the complete directive token structure and require a non-empty explanation after `--`.
+- Validate rule-ID shape before registry lookup: uppercase `FTA` followed by exactly three ASCII digits. For example, `FTA7` and `fta007` produce FTA009; `FTA999` is correctly formatted but unknown and produces FTA008. Do not silently correct an invalid token.
+- Unknown IDs (FTA008), malformed directives/IDs or missing explanations (FTA009), unused valid warning suppressions (FTA010), and attempts to suppress known error rules (FTA011) are errors and fail lint, even if the architecture is otherwise valid.
+- Only FTA007 may be suppressed. FTA008–FTA011 are unsuppressible validation errors, and underlying FTA001–FTA006 errors must independently remain present and failing regardless of any directive diagnostic.
 - Hard architectural rules have **no** suppression mechanism, regardless of comments or external linter configuration.
 
 Run the hard-rule checker as an independent CI gate; a wrapper such as golangci-lint must not silently filter away architectural failures.
@@ -305,6 +312,6 @@ The human resolved 8a–8d as recorded in the [decision register](decision-regis
 
 **8d · ✓ Agreed — Generated code.** Generated code can belong anywhere and follows the same rules as handwritten code. Its actual directory supplies ownership. Preserve ordinary definition/object identity for aliases; no alias or generated-code bypass is introduced. The human did not separately select an alias-specific exception.
 
-**8e · ? Validate — Suppression validation severity and rule IDs.** Finalize diagnostics for malformed/unused warning suppressions and freeze the identifier table before external tooling consumes it.
+**8e · ✓ Agreed — Suppression validation and stable IDs.** Decision FTA-20261203-062912 freezes FTA001–FTA011 and makes all four suppression-validation diagnostics errors. The human also explicitly requires rule format checking. Enforce the full directive grammar, canonical `FTA` plus three ASCII digits, known-ID registry, declaration locality, non-empty explanation, warning-only filtering and unused-directive detection. Unknown/malformed/unused/non-warning directives fail lint and cannot hide an underlying architectural error.
 
 Do not add metadata, architectural exceptions, an additional source-of-truth graph, or automated reorganization to work around these questions. Resolve them as narrowly as possible when the implementation reaches them.
