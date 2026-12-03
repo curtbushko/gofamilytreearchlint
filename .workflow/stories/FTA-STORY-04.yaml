@@ -1,9 +1,19 @@
-# Draft Story work item; publication and execution are not authorized by this file.
 key: FTA-STORY-04
 issuetype: Story
 parent: FTA
-summary: Disk ownership and trust classification
+summary: Disk ownership, global packages and root boundaries
 description: |
+  ## Accepted human policy corrections
+
+  Approval source: the human's explicit reply recorded in docs/decision-register.md, IDs FTA-20261203-005049 through FTA-20261203-005052. These decisions supersede conflicting historical proposal text below; do not ask again for the allowlist, test exemption or generated-code placement choices.
+
+  - Repository-root pkg/** is global and importable from anywhere, without an allowlist. Moving code there intentionally makes it global. Only that canonical subtree has this convention; nested resource directories merely named pkg are not automatically global. FTA006 still prevents global-to-governed implementation dependencies; global packages are not governed roots for cross-root privilege.
+  - Top-level governed roots may call/reference other top-level roots. Descendants do not acquire cross-root privileges, and no caller may skip into the other root's descendants. Apply this to cmd/app without a blanket entry-point exception. Root selection/representation can use reasonable internal API choices; a new public CLI contract remains a separate question.
+  - Tests obey production resource boundaries. An API test must not import Server when they are sibling descendants. No integration-test exemption.
+  - Generated code may belong anywhere and follows the same ownership/dependency rules as handwritten code. Preserve ordinary definition/object identity for aliases, without inventing a generated/alias bypass or claiming a separately approved alias-specific exception.
+
+  These are accepted intent, not evidence of completed implementation. Use TDD and current independent Go code/test and triggered specialist review. Material diagnostic/CLI contract choices 1c-e/f remain open.
+
   Draft decomposition proposal FTA-20261201-124059 under human-owned Epic FTA.
   Approval source for parent identity: the user explicitly supplied FTA in this conversation.
   Source scope: docs/family-tree-linter-design.md and the user request for a skeleton first,
@@ -13,13 +23,13 @@ description: |
   Director routing: use go-developer@2 for the canonical builder and story-acceptance@1 for Story acceptance, not product-manager@1 (an advisor).
   Select independent Go code/test and triggered specialist reviewers by installed template reviewKey; do not invent binding fields.
 
-  **Outcome:** a trustworthy resource tree that cannot be escaped by moving application code outside the selected root.
+  **Outcome:** a disk-derived resource forest with explicit global pkg scope, root-to-root permissions and consistent test/generated ownership.
 
   ## Proposed implementation Sub-tasks
 
   | Key | Owns / input → output | Acceptance and TDD evidence | Extra reviewers |
   |---|---|---|---|
-  | ST-DOVE | `resources.go`, ownership tests and owned fixture additions; ST-ELM package identity + ST-FERN definitions + resolved 1c-a–d → tree, classification and relation | Table/fixture RED for every relation, untrusted out-of-root code and symlinks → implementation → refactor; S04-AC1–4 | `architecture-reviewer`, `security-reviewer` |
+  | ST-DOVE | `resources.go`, ownership tests and owned fixture additions; ST-ELM package identity + ST-FERN definitions + accepted 1c-a–d (docs/decision-register.md) → tree, classification and relation | Table/fixture RED for every relation, untrusted out-of-root code and symlinks → implementation → refactor; S04-AC1–4 | `architecture-reviewer`, `security-reviewer` |
 
   Each proposed Sub-task includes its own implementation, tests, RED/GREEN/refactor cycle,
   candidate gates and independent review. Sub-task keys and acceptance references are preserved.
@@ -57,7 +67,7 @@ description: |
   | Local ID | Design requirement / scenarios | Story / Sub-task owners | Observable evidence |
   |---|---|---|---|
   | R-01 | §1 resource ownership; subset of tree; unused child; same-package file positions | 1/4/5: ST-ALDER, ST-DOVE, ST-GROVE | Tree/import audit; owner/relation tests; unused-child real pass |
-  | R-07 | FTA006; approved independent protobuf contract; no automatic pkg/internal/external trust | 4/5: ST-DOVE, ST-GROVE | Accepted policy tests, legal shared contract and reverse-dependency failure |
+  | R-07 | FTA006; global repository-root pkg contracts; no automatic external trust elsewhere | 4/5: ST-DOVE, ST-GROVE | Accepted policy tests, legal shared contract and reverse-dependency failure |
   | R-09 | §3 load, facts first, owner assignment, distinct/aggregated graph edges | 3/4/5: ST-ELM, ST-FERN, ST-DOVE, ST-GROVE | Build-aware fixtures, exact identities and lossless evidence aggregation |
   | R-10 | §3 generated/tests/modules/build tags; unsupported dynamic analysis; no mandatory SSA | 3/4/6/8/9: ST-ELM, ST-FERN, ST-DOVE, ST-HAWK, ST-LYNX, ST-TERN | Selected-config fixtures; accepted-policy cases; limitations in output |
   | R-15 | §8 unresolved classification/entry/tests/generated/diagnostic decisions | 4/6/7/8: ST-DOVE, ST-HAWK, ST-JADE, ST-KITE, ST-LYNX | Actual approval references and corresponding contract tests; unresolved remains blocked, not guessed |
@@ -78,10 +88,10 @@ description: |
 
   | Reference | State and question | Affected work |
   |---|---|---|
-  | 1c-a | ? Validate — design §8a: independent in-repository package classification and unclassified package behavior. A fail-closed explicit allowlist is an option, **not selected**. Directory names alone cannot confer trust. | ST-DOVE; independent-package fixtures and final self-lint |
-  | 1c-b | ? Validate — §8b: entry-point privileges, selected/multiple roots, workspace/multi-module boundary semantics. The proposed `cmd/` entry must not acquire an undocumented exemption. | ST-DOVE, ST-LYNX, ST-TERN |
-  | 1c-c | ? Validate — §8c: external tests and integration-test scope versus production boundaries. | ST-DOVE; test-package fixture activation and self-lint |
-  | 1c-d | ? Validate — §8d: generated gRPC interfaces and aliases. Generated source stays ordinary source; finalize alias identity and application/external classification. | ST-FERN, ST-HAWK |
+  | 1c-a | ✓ Agreed — Repository-root pkg/** is global without an allowlist; moving definitions there changes scope. See FTA-20261203-005049; earlier allowlist alternative superseded. | ST-DOVE, ST-GROVE |
+  | 1c-b | ✓ Agreed — Top-level governed roots may call other roots, but not their descendants; descendants have no cross-root privilege. See FTA-20261203-005050. | ST-DOVE, ST-GROVE, ST-LYNX, ST-TERN |
+  | 1c-c | ✓ Agreed — Tests obey production boundaries; no API-to-Server sibling import or integration-test exemption. See FTA-20261203-005051. | ST-DOVE, ST-TERN |
+  | 1c-d | ✓ Agreed — Generated code may live anywhere and follows ordinary rules. Keep definition-based alias ownership, with no new exception. See FTA-20261203-005052. | ST-DOVE, ST-HAWK |
   | 1c-e | ◆ Decision — freeze proposed FTA001–FTA007 IDs plus malformed/unknown/unused/hard-rule-directive diagnostic IDs and severity (§8e) before publishing machine contracts. | ST-IRIS, ST-JADE, ST-KITE |
   | 1c-f | ◆ Decision — CLI and machine-output public contract: commands/options, classification input, graph/diagnostic schema, exit statuses. The design's sample syntax is not accepted. Use an in-process runner until this is settled. Restore/provide the linked architecture document or confirm this design is the complete applicable architecture input before final conformance acceptance. | ST-LYNX, ST-MOSS, ST-TERN |
 
@@ -97,13 +107,15 @@ acceptanceCriteria:
     resource. Self, child, descendant, ancestor and cross-branch relations have exact expected paths; unused children
     remain legal.
 - id: S04-AC2
-  description: Approved 1c-a/1c-b policy distinguishes governed, independent, external and unclassified packages,
-    including entry points, multiple roots/modules and in-repository packages outside the root. `pkg/` or `internal/`
-    names alone do not authorize independence.
+  description: Repository-root pkg/** is automatically global without an allowlist; moving code there changes its
+    scope. Canonical ownership distinguishes governed, global, external and unclassified packages, including local
+    workspace/modules. Top-level governed roots may call other roots, but no descendants gain cross-root or skip-level
+    access; cmd entry points have no blanket bypass. Other local out-of-root packages are not silently external.
 - id: S04-AC3
-  description: Approved 1c-c/1c-d policy treats test packages, generated messages/service interfaces and aliases
-    explicitly; generated code cannot bypass rules. Standard library and genuinely external packages remain distinguishable
-    from repository code.
+  description: Test source follows production boundaries, including external-package tests; API tests cannot import
+    a Server sibling. Generated messages and service interfaces can live anywhere and follow the same directory
+    rules. Alias references preserve ordinary source/object ownership; generated code or aliases cannot bypass the
+    rules. Standard-library/genuinely external symbols remain distinct.
 - id: S04-AC4
   description: Missing/ambiguous roots, symlink escapes and overlapping classifications are rejected or explicitly
     classified according to the accepted policy, never silently clean. Ownership is tested from source positions,

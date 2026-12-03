@@ -1,9 +1,19 @@
-# Draft Story work item; publication and execution are not authorized by this file.
 key: FTA-STORY-05
 issuetype: Story
 parent: FTA
 summary: Observed graph and dependency hard rules
 description: |
+  ## Accepted human policy corrections
+
+  Approval source: the human's explicit reply recorded in docs/decision-register.md, IDs FTA-20261203-005049 through FTA-20261203-005052. These decisions supersede conflicting historical proposal text below; do not ask again for the allowlist, test exemption or generated-code placement choices.
+
+  - Repository-root pkg/** is global and importable from anywhere, without an allowlist. Moving code there intentionally makes it global. Only that canonical subtree has this convention; nested resource directories merely named pkg are not automatically global. FTA006 still prevents global-to-governed implementation dependencies; global packages are not governed roots for cross-root privilege.
+  - Top-level governed roots may call/reference other top-level roots. Descendants do not acquire cross-root privileges, and no caller may skip into the other root's descendants. Apply this to cmd/app without a blanket entry-point exception. Root selection/representation can use reasonable internal API choices; a new public CLI contract remains a separate question.
+  - Tests obey production resource boundaries. An API test must not import Server when they are sibling descendants. No integration-test exemption.
+  - Generated code may belong anywhere and follows the same ownership/dependency rules as handwritten code. Preserve ordinary definition/object identity for aliases, without inventing a generated/alias bypass or claiming a separately approved alias-specific exception.
+
+  These are accepted intent, not evidence of completed implementation. Use TDD and current independent Go code/test and triggered specialist review. Material diagnostic/CLI contract choices 1c-e/f remain open.
+
   Draft decomposition proposal FTA-20261201-124059 under human-owned Epic FTA.
   Approval source for parent identity: the user explicitly supplied FTA in this conversation.
   Source scope: docs/family-tree-linter-design.md and the user request for a skeleton first,
@@ -60,7 +70,7 @@ description: |
   | R-02 | FTA001 skipped levels; parent-child valid; immediate local walpb | 5: ST-GROVE | Real pass/fail fixture IDs, positions and intermediate-child path |
   | R-03 | FTA002 upward | 5: ST-GROVE | Child-to-ancestor fixture fails correctly |
   | R-04 | FTA003 siblings/unrelated; SQLite → Postgres walpb | 5: ST-GROVE | Sibling/unrelated generated-child fixtures fail; parent callback composition passes |
-  | R-07 | FTA006; approved independent protobuf contract; no automatic pkg/internal/external trust | 4/5: ST-DOVE, ST-GROVE | Accepted policy tests, legal shared contract and reverse-dependency failure |
+  | R-07 | FTA006; global repository-root pkg contracts; no automatic external trust elsewhere | 4/5: ST-DOVE, ST-GROVE | Accepted policy tests, legal shared contract and reverse-dependency failure |
   | R-09 | §3 load, facts first, owner assignment, distinct/aggregated graph edges | 3/4/5: ST-ELM, ST-FERN, ST-DOVE, ST-GROVE | Build-aware fixtures, exact identities and lossless evidence aggregation |
   | R-16 | User-requested skeleton, e2e ordering, concrete types/interfaces/stubs, TDD and reviewers | 1/2/all: ST-ALDER, ST-BIRCH, ST-CEDAR and every implementation owner | S01/S02 ACs; common acceptance contract and frozen independent reviews |
 
@@ -79,10 +89,10 @@ description: |
 
   | Reference | State and question | Affected work |
   |---|---|---|
-  | 1c-a | ? Validate — design §8a: independent in-repository package classification and unclassified package behavior. A fail-closed explicit allowlist is an option, **not selected**. Directory names alone cannot confer trust. | ST-DOVE; independent-package fixtures and final self-lint |
-  | 1c-b | ? Validate — §8b: entry-point privileges, selected/multiple roots, workspace/multi-module boundary semantics. The proposed `cmd/` entry must not acquire an undocumented exemption. | ST-DOVE, ST-LYNX, ST-TERN |
-  | 1c-c | ? Validate — §8c: external tests and integration-test scope versus production boundaries. | ST-DOVE; test-package fixture activation and self-lint |
-  | 1c-d | ? Validate — §8d: generated gRPC interfaces and aliases. Generated source stays ordinary source; finalize alias identity and application/external classification. | ST-FERN, ST-HAWK |
+  | 1c-a | ✓ Agreed — Repository-root pkg/** is global without an allowlist; moving definitions there changes scope. See FTA-20261203-005049; earlier allowlist alternative superseded. | ST-DOVE, ST-GROVE |
+  | 1c-b | ✓ Agreed — Top-level governed roots may call other roots, but not their descendants; descendants have no cross-root privilege. See FTA-20261203-005050. | ST-DOVE, ST-GROVE, ST-LYNX, ST-TERN |
+  | 1c-c | ✓ Agreed — Tests obey production boundaries; no API-to-Server sibling import or integration-test exemption. See FTA-20261203-005051. | ST-DOVE, ST-TERN |
+  | 1c-d | ✓ Agreed — Generated code may live anywhere and follows ordinary rules. Keep definition-based alias ownership, with no new exception. See FTA-20261203-005052. | ST-DOVE, ST-HAWK |
   | 1c-e | ◆ Decision — freeze proposed FTA001–FTA007 IDs plus malformed/unknown/unused/hard-rule-directive diagnostic IDs and severity (§8e) before publishing machine contracts. | ST-IRIS, ST-JADE, ST-KITE |
   | 1c-f | ◆ Decision — CLI and machine-output public contract: commands/options, classification input, graph/diagnostic schema, exit statuses. The design's sample syntax is not accepted. Use an in-process runner until this is settled. Restore/provide the linked architecture document or confirm this design is the complete applicable architecture input before final conformance acceptance. | ST-LYNX, ST-MOSS, ST-TERN |
 
@@ -98,9 +108,10 @@ acceptanceCriteria:
     aggregation keeps all underlying evidence, does not overwrite multiple source locations, and is deterministic
     across repeat runs.
 - id: S05-AC2
-  description: Real-fixture runs pass self/immediate-child use, unused children, stdlib and approved independent
-    contracts. Grandchild use yields FTA001 with intermediate path; upward yields FTA002; sibling/unrelated yields
-    FTA003; independent-to-resource implementation use yields FTA006.
+  description: Real fixtures pass self/immediate-child dependencies, direct top-level root-to-root calls, unused
+    children, stdlib and imports of global repository-root pkg contracts without an allowlist. Grandchild use yields
+    FTA001; upward FTA002; forbidden sibling/cross-root-descendant use FTA003; global-to-governed implementation
+    use FTA006. Root-to-root permission never permits direct access into another root's descendants.
 - id: S05-AC3
   description: References and imports are checked even with no call; same-package resolved objects are not discarded.
     Import/reference multiplicity follows a documented deterministic reporting policy without losing evidence.
