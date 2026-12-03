@@ -94,7 +94,11 @@ func addDefinitions(symbols map[SymbolID]Symbol, definitions []source.Definition
 		if !ok {
 			return fmt.Errorf("build graph: missing definition package %q", definition.PackageID)
 		}
-		owner := tree.SyntaxOwners[SyntaxFile{PackageID: definition.PackageID, Filename: definition.File}]
+		filename, err := canonicalPath(definition.File)
+		if err != nil {
+			return fmt.Errorf("build graph: normalize definition file %q: %w", definition.File, err)
+		}
+		owner := tree.SyntaxOwners[SyntaxFile{PackageID: definition.PackageID, Filename: filename}]
 		if (class == GovernedPackage || class == GlobalPackage) && owner == "" {
 			return fmt.Errorf("build graph: missing syntax owner for %q in %q", definition.File, definition.PackageID)
 		}

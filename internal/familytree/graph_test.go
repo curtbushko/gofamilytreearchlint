@@ -1,6 +1,9 @@
 package familytree
 
 import (
+	"errors"
+	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"testing"
@@ -14,8 +17,14 @@ const (
 	graphTwo  = "two"
 )
 
-func graphFixture() (source.Snapshot, ResourceTree) {
-	const cache = "/compiler/cache/shared"
+func graphFixture(t *testing.T) (source.Snapshot, ResourceTree) {
+	t.Helper()
+	root := t.TempDir()
+	writeOwnershipFiles(t, root, map[string]string{"shared": "package shared\n"})
+	cache, err := canonicalPath(filepath.Join(root, "shared"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	tree := ResourceTree{
 		Resources: map[ResourceID]Resource{
 			"a": {ID: "a", Class: GovernedPackage}, "b": {ID: "b", Class: GovernedPackage},
@@ -47,7 +56,7 @@ func graphFixture() (source.Snapshot, ResourceTree) {
 }
 
 func TestGraphEvidence(t *testing.T) {
-	snapshot, tree := graphFixture()
+	snapshot, tree := graphFixture(t)
 	graph, err := buildGraph(snapshot, tree)
 	if err != nil {
 		t.Fatal(err)
@@ -98,10 +107,19 @@ func TestGraphEvidence(t *testing.T) {
 	}
 }
 
+func TestGraphDefinitionPathError(t *testing.T) {
+	snapshot, tree := graphFixture(t)
+	snapshot.Definitions[0].File = filepath.Join(t.TempDir(), "missing.go")
+	graph, err := buildGraph(snapshot, tree)
+	if !errors.Is(err, os.ErrNotExist) || !reflect.DeepEqual(graph, Graph{}) {
+		t.Fatalf("normalization error lost or partial graph returned: %+v %v", graph, err)
+	}
+}
+
 func TestGraphRejectsIncompleteEvidence(t *testing.T) {
 	for _, damage := range []string{"owner", "classification", "source", "target", "resolved-target", "duplicate"} {
 		t.Run(damage, func(t *testing.T) {
-			snapshot, tree := graphFixture()
+			snapshot, tree := graphFixture(t)
 			switch damage {
 			case "owner":
 				clear(tree.SyntaxOwners)
@@ -122,7 +140,7 @@ func TestGraphRejectsIncompleteEvidence(t *testing.T) {
 			}
 		})
 	}
-	snapshot, tree := graphFixture()
+	snapshot, tree := graphFixture(t)
 	graph, err := buildGraph(snapshot, tree)
 	if err != nil {
 		t.Fatal(err)
