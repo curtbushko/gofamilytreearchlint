@@ -1,81 +1,74 @@
-# E2E scaffold (not analyzer conformance)
+# Real dependency fixtures and remaining scaffold
 
-Run `task test:e2e` from the repository root. This target is also required by
-`task test` and therefore `task check`. Unit and race runs include these tests.
+Run `task test:e2e` from the repository root (also included by `task test`).
+`expectations.json` remains a provisional scenario registry, not a public output
+schema. Each case names its enforcing Story; `TestE2EScenarioOwnership` pins these
+assignments. Public CLI/output and diagnostic contracts remain unresolved.
 
-`expectations.json` is the scenario registry and expected diagnostic data. It
-covers every design §7 row, splitting receiver, suppression and build-tag
-variants into named cases. IDs and the test-private JSON transport are provisional,
-not a public machine-output/exit-status contract. Policy-dependent entries name
-the open `1c-*` question and deliberately have no guessed diagnostic expectation.
-Each entry names its real-analysis enforcing Story, not merely a prerequisite:
-source facts are Story 03, ownership/classification 04, dependency rules 05,
-interface rules 06, suppressions 07, CLI/output 08, and final conformance 09.
-`TestE2EScenarioOwnership` pins these assignments against the Story acceptance
-contracts. Shared-contract legality and independent-to-governed rejection need
-Story 04 classification, but their enforcing rules belong to Story 05. Likewise,
-`alternate-tags` includes FTA001 enforcement (05), while `default-tags` covers
-source selection (03); `same-package-files` covers resource ownership (04).
-These labels do not activate any pending real-analysis assertions.
+## Active production stages
 
-## What is executable now
+`TestE2ERealAnalysisPending` now runs every Story-05 case, plus hard-suppression,
+through real source loading/extraction, ownership, graph construction and
+FTA001/002/003/006 checking. Other Stories' unfinished cases still visibly skip.
+The tests intentionally compose these stages in-process: default `Analyze`,
+interface checks, directive diagnostics and the released CLI are not completed
+by Story 05 and must not be advertised as successful analysis.
 
-- `TestE2ESamePackageDiskOwners` runs real source loading and disk ownership on
-  `same/one.go` and `same/two.go`. `TestE2EDiskOwnership` loads the separate
-  `testdata/ownership` module with test variants and extracts actual definitions.
-  It checks global root `pkg/`, nested governed `pkg`, sibling test ownership,
-  generated files, and ordinary alias identity. These are ownership-stage checks,
-  not dependency-rule or CLI conformance.
-- `TestE2EScaffold` copies the fixture module into a fresh `t.TempDir` for each
-  case, validates diagnostic position anchors against Go tokens, sends an
-  independent deterministic test-only rule script through production `check`,
-  encodes a test-private observation, and compares every diagnostic field plus
-  hard-failure state. Warning-only output is not a hard failure. Legal scripts
-  must produce no diagnostics. Expectations are not the fake's input.
-- `TestE2EDeliberateFaults` rejects wrong IDs, missing diagnostics, wrong positions,
-  false-clean status, wrong owners, repair paths and severity, extra diagnostics
-  on legal expectations, and malformed output. Setup damage and unknown scripts
-  are tested separately, including recovery without modifying tracked fixtures.
-- `TestE2EFixtureBuilds` type-checks the whole corpus in isolated temporary copies
-  for every tag selection recorded in the registry. Architectural negatives are
-  valid Go; the upward case has no reverse parent import and therefore no cycle.
-  Incidental implementations have no assignment in the default configuration;
-  explicit binding lives behind the `binding` tag. `alternate` switches a legal
-  child dependency to a grandchild dependency.
-- `TestE2ELoadFailure` keeps deliberately invalid Go in a separate fixture module,
-  not among architectural negatives.
-- `TestE2EProcessSmoke` builds the real skeleton into temporary storage, executes
-  it from a fixture working directory, captures both streams, and requires
-  non-success, no stdout and an explicit unavailable report. It does not freeze
-  the exact nonzero status or any proposed CLI flags.
+The shared corpus contains coexisting legal and illegal examples. Per-scenario
+assertions check every diagnostic in the relevant file; shared-protobuf checks
+both API and Server. `TestE2EDependencyCorpus` additionally checks the complete
+default corpus against the registry's violation files, so unrelated unexpected
+violations cannot disappear behind per-file selection. Alternate-tag enforcement
+is checked separately. `pkg/protocol` and `pkg/independent` physically exercise the
+accepted repository-root global convention without an allowlist.
 
-All subprocesses have a one-minute context, a one-second pipe wait bound and
-closed/default stdin. Go workspace discovery, proxies, checksum lookups, ambient
-GOFLAGS, user Go config and automatic toolchain downloads are disabled. Modules
-use only the standard library. Fixture copying rejects symlinks and special
-files; all disposable files are owned and cleaned by `testing` even on failures.
-Generated `.pb.go` files are dependency-free stand-ins, not protobuf compiler or
-gRPC conformance evidence. No production fake selector or build exists.
+The old scripted anchors identify selected names. Real extraction correctly
+positions a call at its whole expression and a reference at its selected name.
+The active assertions retain both: the exact selected-name anchor, endpoint
+identity, rule, severity, owners and tree path, plus the corresponding call.
+These tests do not substitute scripted diagnostics for actual checker results.
 
-## Activation work (not completed here)
+Additional focused tests (`dependency_test.go`, `graph_test.go`) cover multiple
+roots including cmd/app, descendant restrictions, ordinary generated violations,
+API-test-to-Server rejection, nested pkg restrictions, blank imports, references
+without calls, compiler-cache package-qualified ownership, lossless aggregation,
+resolution status, malformed inputs and cancellation. Parent callback composition
+and unused-child legality are active real-fixture scenarios. Source tests retain
+application test variants but exclude the Go tool's synthetic test executable;
+ordinary generated application mains, even with .test import paths, remain loaded.
 
-`TestE2ERealAnalysisPending/<name>` visibly skips **every** case. A green scaffold
-cannot satisfy real-analysis or release acceptance. Later serialized owners must
-replace each corresponding skip with real `Analyze` assertions, then CLI tests
-once the public contract is approved, adding their own RED/GREEN regressions.
+## Reporting policy (internal and provisional)
 
-The module is a shared source corpus with intentionally coexisting violations.
-An entry's `File` identifies the relevant source example, not a promise that
-analyzing the entire corpus produces only that entry's diagnostics. Activation
-must select/split fixture inputs for the analyzer's accepted loading/root contract
-and add all resulting diagnostics; do not filter unexpected errors to pass a case.
-The scaffold's generic scripted reasons/fixes must also become rule-specific
-hierarchy-first repair assertions when those rules land.
+Graph edges preserve every source fact, including same-owner facts, imports,
+selectors, calls, bindings and unresolved dynamic calls. Resource aggregation is
+sorted by source owner, target owner and kind and retains each contributing edge.
+Symbols and edges are deterministically sorted independently of input ordering.
+No dynamic target is inferred; positioned source limitations remain inspectable.
 
-The shared-contract and independent-to-governed examples still need Story 05
-fixture adaptation to the accepted global repository-root `pkg/` convention and
-real dependency enforcement; they no longer await an allowlist decision.
-Tests and generated files follow ordinary disk ownership under the accepted
-policy in `docs/decision-register.md`. Unknown/malformed/unused suppression
-output awaits `1c-e`. Public CLI/output and diagnostic contracts remain unresolved.
-A real-project pilot and no-stub release gates remain FTA-STORY-09 work.
+Dependency diagnostics report every violating import, call and reference.
+Selector/reference duplicates at the same position and exact endpoints collapse
+to one reference diagnostic. Distinct positions, imports and calls remain distinct;
+all underlying facts remain in the graph. Binding facts are for FTA005, not a
+fabricated sibling runtime dependency. Unclassified endpoints and unsupported
+fact kinds fail explicitly rather than returning a clean verdict. No comment or
+checker option disables a dependency hard rule.
+
+## Remaining scaffold and safety
+
+`TestE2EScaffold` still exercises test-private transport for not-yet-activated
+Stories; its fake rules are test-only. Deliberate fault tests reject wrong IDs,
+positions, owners, severity, repair paths, missing/extra diagnostics and false-clean
+transport. They do not establish production rule correctness.
+
+Fixture build tests type-check the corpus across all registered build tags.
+The invalid-Go fixture is isolated. Process smoke tests still require the skeleton
+to fail explicitly, not falsely succeed. Subprocesses have bounded contexts and
+closed/default stdin; workspace discovery, proxies, ambient GOFLAGS and automatic
+toolchain downloads are disabled. Copies reject symlinks/special files and are
+cleaned by testing. Generated protobuf fixtures are dependency-free stand-ins,
+not protobuf or gRPC conformance evidence.
+
+Ownership-stage tests remain active independently of dependency checking.
+Unknown/malformed/unused suppression diagnostics await the open diagnostic
+contract; interface, CLI and final release/pilot conformance remain their owners'
+work. No scaffold result is release acceptance.

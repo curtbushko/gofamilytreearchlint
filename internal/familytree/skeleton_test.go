@@ -32,13 +32,6 @@ func TestUnsupportedOperations(t *testing.T) {
 			}
 			return err
 		}},
-		{"graph", func() error {
-			graph, err := buildGraph(source.Snapshot{}, ResourceTree{})
-			if !reflect.DeepEqual(graph, Graph{}) {
-				t.Errorf("partial graph: %#v", graph)
-			}
-			return err
-		}},
 		{"diagnostics", func() error { return writeDiagnostics(io.Discard, "json", nil) }},
 		{"graph output", func() error { return writeGraph(io.Discard, Graph{}) }},
 	}
@@ -62,8 +55,8 @@ func TestDefaultRules(t *testing.T) {
 			t.Errorf("rule %d = %q, want %q", i, rule.ID(), want[i])
 		}
 		diags, err := rule.Check(context.Background(), Analysis{})
-		if !errors.Is(err, ErrNotImplemented) || len(diags) != 0 {
-			t.Errorf("%s = %v, %v; want no diagnostics and unsupported", rule.ID(), diags, err)
+		if err == nil || len(diags) != 0 {
+			t.Errorf("%s = %v, %v; want no diagnostics and unavailable or invalid input", rule.ID(), diags, err)
 		}
 	}
 }
@@ -159,7 +152,7 @@ func TestCheck(t *testing.T) {
 	if !errors.Is(err, failure) || !called || len(got) != 0 {
 		t.Fatalf("check failure = %v, %v; called=%v", got, err, called)
 	}
-	if _, err := check(context.Background(), Analysis{}, defaultRules()); !errors.Is(err, ErrNotImplemented) {
+	if _, err := check(context.Background(), Analysis{}, defaultRules()); err == nil {
 		t.Fatalf("real rules returned %v", err)
 	}
 }
