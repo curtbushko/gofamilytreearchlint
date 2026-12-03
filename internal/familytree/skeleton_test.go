@@ -108,15 +108,15 @@ func TestOutputStubsDoNotWrite(t *testing.T) {
 	}
 }
 
-func TestSuppressionStubs(t *testing.T) {
+func TestSuppressionEmptyAndInvalidRequests(t *testing.T) {
 	directives, diagnostics := parseDirectives(source.Snapshot{})
 	if directives != nil || diagnostics != nil {
-		t.Fatal("parser stub fabricated results")
+		t.Fatal("empty snapshot fabricated directives")
 	}
 	diags := []Diagnostic{{Rule: dependencyCode}, {Rule: warningCode}}
 	got := applySuppressions(diags, []Directive{{Rule: dependencyCode}, {Rule: warningCode}})
 	if !reflect.DeepEqual(got, diags) {
-		t.Fatal("stub suppressed diagnostics")
+		t.Fatal("invalid requests suppressed diagnostics")
 	}
 }
 
