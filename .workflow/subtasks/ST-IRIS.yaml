@@ -20,7 +20,9 @@ description: |
   duplicate-name section of `interfaces.go`, warning fixtures/tests; ST-DOVE tree + ST-FERN definitions + accepted IDs → FTA007
 
   ## Acceptance and TDD
-  RED ancestry/sibling/name cases → warning logic → refactor; S06-AC3 and sibling allowance in S06-AC4
+  RED ancestry/sibling/name cases → warning logic → refactor; S06-AC3 and sibling allowance in S06-AC4.
+
+  Read .workflow/stories/FTA-STORY-06.yaml. Implement the prescribed FTA007 warning over actual source interface declarations and resource ancestry. Prove unrelated sibling/root branches may reuse names, warning-only results contain no hard-rule error and no rule-check failure, and generated code follows ordinary ownership. This task need not invent additional suppression-validation IDs or freeze an external CLI/schema; those remain separate later contracts. Use current source and real rule results, not fake warnings; actual CLI exit behavior is verified in S08-AC3. Serialize edits to interfaces.go with ST-HAWK and inherit the delivered current revision.
 
   ## Required reviewers
   Independent go-code-reviewer and go-test-reviewer, plus: —. Bind architecture/security/usability/maintenance specialists when triggered; all required reviews must pass on the frozen candidate.

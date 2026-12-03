@@ -20,7 +20,10 @@ description: |
   `interfaces.go` structural/binding checks and corresponding tests/fixtures; ST-GROVE analysis + approved 1c-d → FTA004/005 and satisfaction/binding graph edges
 
   ## Acceptance and TDD
-  RED on incidental, pointer/value and explicit-binding fixtures → go/types-based checker → refactor; S06-AC1/2/4. Real-analysis fixture activation included
+  RED on incidental, pointer/value and explicit-binding fixtures → go/types-based checker → refactor; S06-AC1/2/4. Real-analysis fixture activation included.
+
+  Read all current criteria in .workflow/stories/FTA-STORY-06.yaml and preserve the accepted policies in docs/decision-register.md. Check structural satisfaction independently of assignments for both value and pointer method sets; add distinct explicit invalid binding diagnostics without treating parent-owned sibling composition as illegal. Use the real source/ownership/graph stages and activate the relevant pending E2E scenarios, including generated service interfaces and ordinary alias/type identity rather than fixture-literal results.
+  Interface relationships must remain distinct from ordinary source-dependency edges. After adding satisfaction/binding evidence to the graph, rerun the real dependency rules and prove legal sibling-interface satisfaction and parent callback wiring still pass. Preserve binding-site/caller evidence and concrete type/interface ownership without turning a structural relationship into a fabricated sibling import. Keep incomplete public CLI/renderer paths honestly unavailable; this Story proves real rule results and warning severity, while S08-AC3 owns actual CLI exit behavior. Use the supplied FTA004/FTA005 identifiers internally; do not invent or claim approval of additional diagnostic IDs.
 
   ## Required reviewers
   Independent go-code-reviewer and go-test-reviewer, plus: `architecture-reviewer`. Bind architecture/security/usability/maintenance specialists when triggered; all required reviews must pass on the frozen candidate.
