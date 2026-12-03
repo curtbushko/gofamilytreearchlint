@@ -2,6 +2,7 @@
 
 **Status:** Implementation specification · Go first  
 **Architecture:** [Family Tree Architecture](family-tree-architecture.md)
+**Policy decisions:** [Decision register](decision-register.md), accepted human corrections recorded 2026-12-03.
 
 ## Purpose
 
@@ -22,6 +23,8 @@ A **resource** is a directory in the selected resource tree. The `.go` files dir
 A **source dependency** is a statically established use of a symbol, type, package, or function from another resource. A **call** is a particular source dependency. An **interface-satisfaction relationship** is checked separately: it can exist without a call or reference.
 
 The filesystem establishes permitted ownership edges. Observed source edges need only be a **subset** of those edges; an unused child does not fail lint.
+
+Multiple top-level governed resource roots may directly call/reference other top-level roots. This permission applies only to the root endpoints: it does not permit a root to skip into another root's descendants, or any descendant to cross into another root or its branch. Entry points such as `cmd/app` use the same root-level rule, not a blanket exemption. The repository-root `pkg/` subtree is classified separately as global packages.
 
 ### Example resource tree
 
@@ -68,9 +71,9 @@ Every hard-rule violation fails the linter. **Hard errors have no exceptions or 
 
 | ID | Severity | Check |
 |---|---|---|
-| `FTA001` | Error | A resource may reference or import only itself and its **immediate children** within the governed tree. A grandchild dependency skips a level. |
+| `FTA001` | Error | Within a governed tree, a resource may reference/import itself and its **immediate children**. A grandchild dependency skips a level. Top-level root-to-root dependencies and imports of global `pkg/` packages are permitted by their explicit classification rules. |
 | `FTA002` | Error | No reference or import from a child to an ancestor. |
-| `FTA003` | Error | No references or imports across siblings or unrelated resource branches. |
+| `FTA003` | Error | No references/imports across siblings or unrelated resource branches, except directly between top-level governed roots. Descendants receive no cross-root permission. |
 | `FTA004` | Error | A concrete type must not satisfy an application-defined interface owned by a **non-immediate ancestor**, even when never assigned to it. |
 | `FTA005` | Error | Separately identify an explicit binding to a non-immediate-ancestor interface when it violates Rule 4. It is not an extra ban on parent-owned sibling composition. |
 | `FTA006` | Error | An independent package must not import or reference resource-owned concrete types or implementation symbols. |
@@ -99,9 +102,11 @@ A parent may construct its children and wire siblings together through concrete 
 
 Interfaces defined by the Go standard library or genuinely external packages are not subject to the non-immediate-ancestor rule. Interface names can match across unrelated sibling branches.
 
-### Independent packages and shared types
+### Global packages and shared types
 
-Independent packages may provide general-purpose functionality or contracts. Protobuf-generated messages are ordinary Go types; generated code does not receive a general exemption.
+Every package physically under the analyzed repository's root `pkg/` directory is global and may be imported from anywhere, including other global packages. No allowlist is required. Moving code into that subtree intentionally changes it to global scope. Global packages still must not depend on governed implementation symbols (FTA006).
+
+Generated code, including Protobuf messages and generated service interfaces, may be placed anywhere. Its actual directory determines its ownership and permissions; there is no generated-code exemption. Test files likewise obey the production boundaries: an API test may not import its Server sibling.
 
 ```text
 src/
@@ -119,10 +124,10 @@ src/
                     └── record.pb.go
 ```
 
-- API and Server may both import an **approved independent** `pkg/protocol/task/v1` contract. They still may not import one another.
+- API and Server may both import global `pkg/protocol/task/v1`. They still may not import one another when they are sibling descendants of Platform.
 - Postgres may import its immediate `walpb` child. A sibling such as SQLite may not import Postgres's `walpb` package.
-- `pkg/` is not automatically independent. `internal/` is a Go visibility mechanism, not an FTA resource classification.
-- An in-repository package outside the resource root is **not automatically trusted as external** merely because of its path. The classification mechanism is still to be specified (see §8).
+- The repository-root `pkg/` subtree is automatically global. A nested resource directory merely named `pkg` does not gain that classification. `internal/` remains a Go visibility mechanism, not by itself an FTA classification.
+- An in-repository package outside a selected resource root is **not automatically external**. It must be recognized as another governed root, a global package under repository-root `pkg/`, or remain explicitly unclassified. Canonical paths and definition positions determine ownership; a symlink into governed code is not a move into global scope.
 
 ## 3. Analysis pipeline
 
@@ -132,7 +137,7 @@ The scanner operates on the selected build configuration and module/workspace:
 2. **Collect source facts first.** Record function and method calls, type and value references, selector uses, package imports, and their exact source/target objects. Resolve method calls using type information where possible. Label uncertain dynamic targets; do not invent call edges.
 3. **Assign owners from disk.** Resolve real file paths, identify the selected resource root, and assign each definition to its containing resource directory. Preserve a separate category for external and independent packages.
 4. **Construct the observed graph.** Keep calls, references, imports, and interface relationships as distinct edge types. Aggregate symbol edges into resource-to-resource edges without discarding their source locations.
-5. **Compare with the file tree.** Each governed cross-resource source edge must point to an immediate child. Classify violations as skipped generation, upward, or cross-branch.
+5. **Compare with the file tree.** Within a governed tree, each cross-resource edge must point to an immediate child. Separately permit direct top-level root-to-root dependencies and imports of global packages. Classify remaining violations as skipped generation, upward, or cross-branch; retain FTA006 for global-to-governed implementation dependencies.
 6. **Check interfaces independently.** Collect named application-defined interfaces and concrete named types. Use `go/types` to test value and pointer method sets against interfaces declared in ancestor resources. Reject satisfaction of any non-immediate ancestor interface, even without a call. Report explicit invalid bindings separately.
 7. **Emit diagnostics and graph.** Diagnostics explain the violation and preferred repair path. An optional machine-readable graph can support visualizers and refactoring tools.
 
@@ -271,7 +276,13 @@ Use fixture Go modules and execute the real analyzer. Assert diagnostic IDs and 
 | Valid `//familytree:ignore FTA007 -- reason` | Warning suppressed |
 | Unknown, malformed, or unused suppression | Diagnostic |
 | Attempt to suppress a hard rule | Hard rule still fails |
-| API and Server import an approved independent Protobuf contract | Pass |
+| API and Server import a repository-root `pkg/` Protobuf contract without an allowlist | Pass |
+| Move an ordinary implementation package into repository-root `pkg/`, then import it from multiple branches | Pass for those imports; the package is now global |
+| One top-level governed root calls another root | Pass |
+| One top-level root calls another root's child | Hard error; root-to-root permission does not include the other root's descendants |
+| A descendant calls another root or its descendant | `FTA003` error |
+| An API test imports its Server sibling | `FTA003` error |
+| Generated source violates an ordinary ownership boundary | The same hard-rule error as handwritten code |
 | Independent contract imports governed Task resource | `FTA006` error |
 | Postgres imports its local `walpb` child | Pass |
 | SQLite imports Postgres's `walpb` child | `FTA003` error |
@@ -282,17 +293,17 @@ Use fixture Go modules and execute the real analyzer. Assert diagnostic IDs and 
 
 A pilot on a small real Go project should verify that diagnostics lead developers through the existing tree instead of recommending broad relocations.
 
-## 8. Remaining implementation choices
+## 8. Policy decisions and remaining implementation choices
 
-These are **not** settled by the architecture rules:
+The human resolved 8a–8d as recorded in the [decision register](decision-register.md). Earlier allowlist and test-exemption alternatives are historical proposals, not requirements.
 
-**8a · ? Validate — Independent in-repository packages.** Choose how to classify a genuinely independent package outside the selected resource tree without allowing arbitrary implementation code to escape FTA by moving directories. A fail-closed declaration/allowlist is one possible initial approach; `pkg/` and `internal/` names alone are insufficient.
+**8a · ✓ Agreed — Global in-repository packages.** Everything under repository-root `pkg/` is global and importable anywhere, with no allowlist. Moving a definition there intentionally changes its scope. Packages elsewhere do not become external merely by being outside the selected tree. FTA006 continues to prohibit global-package dependencies on governed implementation code.
 
-**8b · ? Validate — Entry points and multiple roots.** Define whether `cmd/*` packages may import only a selected top-level resource and how multiple independent applications in one Go module are analyzed.
+**8b · ✓ Agreed — Entry points and multiple roots.** Top-level governed roots may call other top-level roots. All other locality rules still apply: no cross-root access from descendants and no direct access into another root's descendants. Source selection/root representation is an implementation detail; public CLI syntax remains separate.
 
-**8c · ? Validate — Test code.** Determine whether external-package tests and cross-resource integration tests follow production boundaries or use a separately designated integration-test scope.
+**8c · ✓ Agreed — Test code.** Tests follow production boundaries. API tests may not import their Server sibling; there is no special integration-test exemption.
 
-**8d · ? Validate — Generated/service interfaces.** Confirm how generated gRPC interfaces and type aliases are classified, without permitting generated code to bypass the architectural rules.
+**8d · ✓ Agreed — Generated code.** Generated code can belong anywhere and follows the same rules as handwritten code. Its actual directory supplies ownership. Preserve ordinary definition/object identity for aliases; no alias or generated-code bypass is introduced. The human did not separately select an alias-specific exception.
 
 **8e · ? Validate — Suppression validation severity and rule IDs.** Finalize diagnostics for malformed/unused warning suppressions and freeze the identifier table before external tooling consumes it.
 

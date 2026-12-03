@@ -6,6 +6,10 @@ Use the installed workflow engine with `--rex` on `gamingrig`, model `openai-cod
 
 Story YAML keys and criterion IDs remain stable. Their earlier draft/pending-scope prose records the planning state before this authorization; this record supplies execution authority without treating unresolved choices as accepted. Independent review and scenario acceptance still determine completion.
 
+## Accepted policy corrections
+
+The human explicitly resolved the Story 4 policy blocker: repository-root `pkg/` is global without an allowlist; top-level governed roots may call other top-level roots with all descendant restrictions retained; tests follow production boundaries; generated code can live anywhere and follows ordinary ownership rules. See `docs/decision-register.md` (FTA-20261203-005049 through FTA-20261203-005052) and the updated design. These replace conflicting older proposal text, not the remaining diagnostic/CLI public-contract questions. Alias source identity follows the existing definition-based model; no separate alias exception was approved.
+
 ## Execution preparation
 
 - Publish the Epic, nine Stories and fourteen embedded Sub-task proposals as work items, including actual producer/consumer Sub-task links. These records use the supplied `FTA` parent and existing keys.
