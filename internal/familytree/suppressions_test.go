@@ -129,9 +129,9 @@ func TestSuppressionRealFollowingDeclaration(t *testing.T) {
 		warnings         int
 		unused           bool
 	}{
-		{"function body", "func f() { type Store interface { Read() } }", "Store", 1, true},
+		{"function body", "func f() { type Store interface { Read() } }", duplicateStore, 1, true},
 		{"later declaration", "type Store interface { Read() }; type Other interface { Close() }", "Other", 2, false},
-		{"unwarned first declaration", "type Unrelated int; type Store interface { Read() }", "Store", 1, true},
+		{"unwarned first declaration", "type Unrelated int; type Store interface { Read() }", duplicateStore, 1, true},
 		{"group direct names", "type (Store interface { Read() }; Other interface { Close() })", "", 2, false},
 		{"spec only", "type (\n//familytree:ignore FTA007 -- spec only\nStore interface { Read() }; Other interface { Close() }\n)", "Other", 2, false},
 	} {
