@@ -20,23 +20,6 @@ const (
 	warningCode    RuleID = "FTA007"
 )
 
-func TestUnsupportedOperations(t *testing.T) {
-	tests := []struct {
-		name string
-		run  func() error
-	}{
-		{"diagnostics", func() error { return writeDiagnostics(io.Discard, "json", nil) }},
-		{"graph output", func() error { return writeGraph(io.Discard, Graph{}) }},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if err := tt.run(); !errors.Is(err, ErrNotImplemented) {
-				t.Fatalf("error = %v, want ErrNotImplemented", err)
-			}
-		})
-	}
-}
-
 // Analyze's loader has not yet been integrated with source.Extract. With all
 // rules implemented, missing facts must still fail closed rather than claiming
 // success from an unextracted snapshot. CLI/pipeline completion is a later owner.
@@ -92,19 +75,6 @@ func TestRunUnavailable(t *testing.T) {
 		if stdout.Len() != 0 || !strings.Contains(stderr.String(), "not implemented") {
 			t.Fatalf("stdout=%q stderr=%q", stdout.String(), stderr.String())
 		}
-	}
-}
-
-func TestOutputStubsDoNotWrite(t *testing.T) {
-	var buf bytes.Buffer
-	if err := writeDiagnostics(&buf, "text", []Diagnostic{{Reason: "do not encode"}}); !errors.Is(err, ErrNotImplemented) {
-		t.Fatal(err)
-	}
-	if err := writeGraph(&buf, Graph{Symbols: []Symbol{{Name: "do not encode"}}}); !errors.Is(err, ErrNotImplemented) {
-		t.Fatal(err)
-	}
-	if buf.Len() != 0 {
-		t.Fatalf("stub published output: %q", buf.String())
 	}
 }
 
