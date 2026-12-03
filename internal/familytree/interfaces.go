@@ -165,6 +165,15 @@ func declaredInterfaceSymbols(ctx context.Context, analysis Analysis) ([]Symbol,
 	for _, symbol := range analysis.Graph.Symbols {
 		symbols[symbol.ID] = symbol
 	}
+	// Package test variants have distinct object IDs but share physical source
+	// declarations. Keep one representative without collapsing test-only types
+	// in other files (including external-test packages in the same directory).
+	type declarationKey struct {
+		file, name string
+		offset     int
+		owner      ResourceID
+	}
+	seen := make(map[declarationKey]bool)
 	var interfaces []Symbol
 	for _, definition := range analysis.Source.Definitions {
 		if err := ctx.Err(); err != nil {
@@ -187,6 +196,11 @@ func declaredInterfaceSymbols(ctx context.Context, analysis Analysis) ([]Symbol,
 		if symbol.Class == ExternalPackage {
 			continue
 		}
+		key := declarationKey{file: definition.File, name: definition.Name, offset: definition.Position.Offset, owner: symbol.Owner}
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
 		interfaces = append(interfaces, symbol)
 	}
 	return interfaces, nil

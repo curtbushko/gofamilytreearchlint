@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -110,6 +111,68 @@ func TestDuplicateNamesSiblingAndRootReuse(t *testing.T) {
 	diagnostics, err := check(t.Context(), analysis, append(dependencyRules(), SatisfactionRule{}, BindingRule{}, DuplicateNameRule{}))
 	if err != nil || len(diagnostics) != 0 {
 		t.Fatalf("legal reuse rejected: %+v, %v", diagnostics, err)
+	}
+}
+
+func TestDuplicateNamesTestVariants(t *testing.T) {
+	for _, testOnly := range []bool{false, true} {
+		t.Run(map[bool]string{false: "production variants", true: "distinct test declarations"}[testOnly], func(t *testing.T) {
+			root := t.TempDir()
+			files := map[string]string{
+				cgoModuleFile:             duplicateNameModule,
+				duplicateAppFile:          "package app\ntype Store interface { Save() }\n",
+				"app/child/child.go":      "package child\ntype Store interface { Read() }\n",
+				"app/app_test.go":         "package app\nfunc helper() {}\n",
+				"app/child/child_test.go": "package child\nfunc helper() {}\n",
+			}
+			type declarationPair struct{ descendant, ancestor string }
+			want := map[declarationPair]bool{
+				{"app/child/child.go", duplicateAppFile}: true,
+			}
+			if testOnly {
+				files["app/app_test.go"] += "type TestStore interface { Save() }\n"
+				files["app/child/child_test.go"] += "type TestStore interface { Read() }\n"
+				files["app/external_test.go"] = "package app_test\ntype Store interface { Close() }\n"
+				files["app/child/external_test.go"] = "package child_test\ntype Store interface { Close() }\n"
+				want[declarationPair{"app/child/child_test.go", "app/app_test.go"}] = true
+				want[declarationPair{"app/child/child.go", "app/external_test.go"}] = true
+				want[declarationPair{"app/child/external_test.go", duplicateAppFile}] = true
+				want[declarationPair{"app/child/external_test.go", "app/external_test.go"}] = true
+			}
+			writeOwnershipFiles(t, root, files)
+			production := dependencyAnalysis(t, root, nil, false, nil)
+			baseline, err := (DuplicateNameRule{}).Check(t.Context(), production)
+			if err != nil || len(baseline) != 1 {
+				t.Fatalf("want one production warning without tests: %+v, %v", baseline, err)
+			}
+			analysis := dependencyAnalysis(t, root, nil, true, nil)
+			diagnostics, err := (DuplicateNameRule{}).Check(t.Context(), analysis)
+			if err != nil {
+				t.Fatal(err)
+			}
+			again, err := (DuplicateNameRule{}).Check(t.Context(), analysis)
+			if err != nil || !reflect.DeepEqual(diagnostics, again) {
+				t.Fatalf("unstable test-variant warnings: %+v, %v", again, err)
+			}
+			if len(diagnostics) != len(want) {
+				t.Fatalf("got %d warnings; want %d physical declaration pairs: %+v", len(diagnostics), len(want), diagnostics)
+			}
+			symbols := make(map[SymbolID]Symbol)
+			for _, symbol := range analysis.Graph.Symbols {
+				symbols[symbol.ID] = symbol
+			}
+			for _, diagnostic := range diagnostics {
+				from, to := symbols[diagnostic.Source], symbols[diagnostic.Target]
+				pair := declarationPair{
+					descendant: filepath.ToSlash(strings.TrimPrefix(from.Position.Filename, root+string(filepath.Separator))),
+					ancestor:   filepath.ToSlash(strings.TrimPrefix(to.Position.Filename, root+string(filepath.Separator))),
+				}
+				if !want[pair] || diagnostic.SourceOwner != depChild || diagnostic.TargetOwner != ownershipApp || diagnostic.Position != from.Position || from.Name != to.Name || diagnostic.Rule != "FTA007" || diagnostic.Severity != severityWarning {
+					t.Fatalf("unexpected or repeated declaration pair %+v: %+v", pair, diagnostic)
+				}
+				delete(want, pair)
+			}
+		})
 	}
 }
 
