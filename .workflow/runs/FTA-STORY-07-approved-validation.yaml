@@ -1,0 +1,19 @@
+# New scope snapshot after human acceptance of FTA-20261203-062912,
+# including full directive and canonical rule-ID format validation.
+# Prior blocked actors are confirmed stopped and their Story claim released.
+runID: FTA-STORY-07-approved-validation-delivery
+template: {id: runtime-dispatch, version: 1}
+inputs:
+  story: FTA-STORY-07
+  targetNode: gamingrig
+  subtasks: [ST-JADE]
+  sourceRevision:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-07
+    commit: ea253d38419cd0863ff6d3bf76c0af8be4cbd7ab
+  integrationTarget:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-07
+    branch: fta/story-07
+  repairBudget: {maxCycles: 3}
+bindings:
+  director:
+    - template: {id: director, version: 1}
