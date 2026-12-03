@@ -104,7 +104,7 @@ func isDependency(kind EdgeKind) (bool, error) {
 	switch kind {
 	case "call", "reference", "selector", "import":
 		return true, nil
-	case "binding":
+	case bindingEdge, satisfactionEdge:
 		return false, nil
 	default:
 		return false, fmt.Errorf("unsupported dependency kind %q", kind)

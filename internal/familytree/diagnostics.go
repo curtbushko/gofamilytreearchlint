@@ -17,8 +17,11 @@ type Diagnostic struct {
 	Source, Target           SymbolID
 	SourceOwner, TargetOwner ResourceID
 	Dependency               EdgeKind
-	TreePath                 []ResourceID
-	Reason, Fix              string
+	// Concrete is distinct from Source, which is the caller for explicit bindings.
+	Concrete      SymbolID
+	ConcreteOwner ResourceID
+	TreePath      []ResourceID
+	Reason, Fix   string
 }
 
 func writeDiagnostics(_ io.Writer, _ string, _ []Diagnostic) error {

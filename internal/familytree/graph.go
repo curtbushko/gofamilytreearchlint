@@ -2,6 +2,7 @@ package familytree
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"fmt"
 	"go/token"
@@ -32,6 +33,10 @@ type Edge struct {
 	Source, Target SymbolID
 	Position       token.Position
 	Resolved       bool
+	// Concrete retains the implementing type independently of the binding caller.
+	Concrete SymbolID
+	// MethodSet is value or pointer for structural satisfaction edges only.
+	MethodSet string
 }
 
 // ResourceEdge aggregates edges without discarding contributing source locations.
@@ -54,6 +59,13 @@ type Graph struct {
 // unresolved calls. Package endpoints have no fabricated definition position.
 // No partial graph is returned on missing ownership or unknown static endpoints.
 func buildGraph(snapshot source.Snapshot, tree ResourceTree) (Graph, error) {
+	return buildGraphContext(context.Background(), snapshot, tree)
+}
+
+func buildGraphContext(ctx context.Context, snapshot source.Snapshot, tree ResourceTree) (Graph, error) {
+	if err := ctx.Err(); err != nil {
+		return Graph{}, fmt.Errorf("build graph: %w", err)
+	}
 	if len(tree.Resources) == 0 {
 		return Graph{}, errors.New("build graph: missing resource tree")
 	}
@@ -78,6 +90,11 @@ func buildGraph(snapshot source.Snapshot, tree ResourceTree) (Graph, error) {
 	if err != nil {
 		return Graph{}, err
 	}
+	edges, limitations, err := interfaceEdges(ctx, snapshot, symbols, edges)
+	if err != nil {
+		return Graph{}, err
+	}
+	graph.Limitations = append(graph.Limitations, limitations...)
 	graph.Edges = edges
 	for _, symbol := range symbols {
 		graph.Symbols = append(graph.Symbols, symbol)
@@ -85,6 +102,9 @@ func buildGraph(snapshot source.Snapshot, tree ResourceTree) (Graph, error) {
 	slices.SortFunc(graph.Symbols, func(a, b Symbol) int { return cmp.Compare(a.ID, b.ID) })
 	slices.SortFunc(graph.Edges, compareEdges)
 	graph.ResourceEdges = aggregateResources(graph.Edges, symbols)
+	if err := ctx.Err(); err != nil {
+		return Graph{}, fmt.Errorf("build graph: %w", err)
+	}
 	return graph, nil
 }
 
@@ -163,7 +183,7 @@ func graphPosition(pos source.Position) token.Position {
 func compareEdges(a, b Edge) int {
 	return cmp.Or(cmp.Compare(a.Position.Filename, b.Position.Filename), cmp.Compare(a.Position.Offset, b.Position.Offset),
 		cmp.Compare(a.Position.Line, b.Position.Line), cmp.Compare(a.Position.Column, b.Position.Column),
-		cmp.Compare(a.Source, b.Source), cmp.Compare(a.Target, b.Target), cmp.Compare(a.Kind, b.Kind), cmp.Compare(boolInt(a.Resolved), boolInt(b.Resolved)))
+		cmp.Compare(a.Source, b.Source), cmp.Compare(a.Target, b.Target), cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.Concrete, b.Concrete), cmp.Compare(a.MethodSet, b.MethodSet), cmp.Compare(boolInt(a.Resolved), boolInt(b.Resolved)))
 }
 
 func boolInt(value bool) int {

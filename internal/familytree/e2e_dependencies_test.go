@@ -83,7 +83,7 @@ func e2eDependencyScenario(t *testing.T, scenario e2eScenario) {
 	if scenario.Name == e2eComposition {
 		bindingFound := false
 		for _, edge := range analysis.Graph.ResourceEdges {
-			if edge.Source == "compose/producer" && edge.Target == "compose/consumer" {
+			if edge.Source == "compose/producer" && edge.Target == "compose/consumer" && edge.Kind != satisfactionEdge {
 				t.Fatalf("invented sibling runtime dependency: %+v", edge)
 			}
 			if edge.Source == "compose" && edge.Target == "compose/consumer" && edge.Kind == EdgeKind(source.Binding) {
