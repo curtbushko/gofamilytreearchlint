@@ -45,13 +45,13 @@ func writeDiagnostics(w io.Writer, format string, diagnostics []Diagnostic) erro
 	if w == nil {
 		return errors.New("write diagnostics: nil writer")
 	}
-	if format != "text" && format != "json" {
+	if format != textFormat && format != jsonFormat {
 		return fmt.Errorf("write diagnostics: unsupported format %q (want text or json)", format)
 	}
 	ordered := append([]Diagnostic{}, diagnostics...)
 	slices.SortFunc(ordered, compareDiagnostics)
 	var output bytes.Buffer
-	if format == "json" {
+	if format == jsonFormat {
 		if err := json.NewEncoder(&output).Encode(ordered); err != nil {
 			return fmt.Errorf("encode diagnostics: %w", err)
 		}

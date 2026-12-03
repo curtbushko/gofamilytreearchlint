@@ -131,13 +131,13 @@ func newOwnershipLayout(opts Options) (ownershipLayout, error) {
 		return ownershipLayout{}, fmt.Errorf("standard library: %w", err)
 	}
 	layout.standard = standard
-	if err := layout.selectRoots(opts.Classification.GovernedRoots); err != nil {
+	if err := layout.selectRoots(opts.Classification.GovernedRoots, opts.discovered); err != nil {
 		return ownershipLayout{}, err
 	}
 	return layout, nil
 }
 
-func (l *ownershipLayout) selectRoots(roots []string) error {
+func (l *ownershipLayout) selectRoots(roots []string, discovered bool) error {
 	if len(roots) == 0 {
 		roots = []string{"."}
 	}
@@ -157,10 +157,8 @@ func (l *ownershipLayout) selectRoots(roots []string) error {
 		if !info.IsDir() || !within(l.repository, dir) || (l.global != "" && within(l.global, dir)) {
 			return fmt.Errorf("invalid governed root %q", selection)
 		}
-		for _, other := range l.governed {
-			if within(other, dir) || within(dir, other) {
-				return fmt.Errorf("overlapping governed roots %q and %q", dir, other)
-			}
+		if err := l.validateOverlap(dir, discovered); err != nil {
+			return err
 		}
 		l.governed = append(l.governed, dir)
 	}
@@ -168,11 +166,29 @@ func (l *ownershipLayout) selectRoots(roots []string) error {
 	return nil
 }
 
+func (l ownershipLayout) validateOverlap(dir string, discovered bool) error {
+	for _, other := range l.governed {
+		if !within(other, dir) && !within(dir, other) {
+			continue
+		}
+		// Only automatic module-library discovery may carve out cmd entry
+		// points. Explicit arbitrary overlapping roots stay invalid.
+		commandBoundary := (other == l.repository && conventionalCommand(l.repository, dir)) ||
+			(dir == l.repository && conventionalCommand(l.repository, other))
+		if !discovered || !commandBoundary {
+			return fmt.Errorf("overlapping governed roots %q and %q", dir, other)
+		}
+	}
+	return nil
+}
+
 func (l ownershipLayout) classify(dir string, pkg source.Package) (PackageClass, string) {
 	if l.global != "" && within(l.global, dir) {
 		return GlobalPackage, l.global
 	}
-	for _, root := range l.governed {
+	// Most-specific selected root wins for conventional command boundaries.
+	for i := len(l.governed) - 1; i >= 0; i-- {
+		root := l.governed[i]
 		if within(root, dir) {
 			return GovernedPackage, root
 		}

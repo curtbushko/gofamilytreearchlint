@@ -348,9 +348,9 @@ func TestE2EProcessSmoke(t *testing.T) {
 	stdout, stderr, err = e2eCommand(t, work, binary)
 	var exit *exec.ExitError
 	if !errors.As(err, &exit) || exit.ExitCode() == 0 {
-		t.Fatalf("skeleton must report non-success, got %v", err)
+		t.Fatalf("fixture violations must fail lint, got %v", err)
 	}
-	if len(stdout) != 0 || !strings.Contains(string(stderr), "not implemented") {
+	if !strings.Contains(string(stdout), "FTA001") || len(stderr) != 0 {
 		t.Fatalf("stdout=%q stderr=%q", stdout, stderr)
 	}
 }

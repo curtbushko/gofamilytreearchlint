@@ -2,9 +2,7 @@
 // rules and reporting in one resource. Its sole production child is source:
 // familytree -> source -> standard Go tooling, never the reverse.
 //
-// This is a skeleton, not a released analyzer. Policy, diagnostic identifiers and
-// wire/CLI contracts remain provisional. Unsupported stages return inspectable
-// errors; no empty analysis is advertised as a successful check.
+// Analysis reports statically observed dependencies, not a complete runtime call graph.
 package familytree
 
 import (
@@ -31,10 +29,8 @@ type Result struct {
 	Diagnostics []Diagnostic
 }
 
-// Analyze coordinates real stages and selects the concrete rule suite. The
-// remaining unavailable rules still fail explicitly, never yielding false success.
-//
-//nolint:staticcheck // SA4023: contracted skeleton stages always fail; retain the future pipeline error boundaries.
+// Analyze loads and extracts source facts, assigns disk ownership, constructs the
+// observed graph and applies every rule and warning-only suppression.
 func Analyze(ctx context.Context, opts Options) (Result, error) {
 	if err := ctx.Err(); err != nil {
 		return Result{}, fmt.Errorf("analyze: %w", err)
@@ -42,6 +38,16 @@ func Analyze(ctx context.Context, opts Options) (Result, error) {
 	snapshot, err := load(ctx, opts)
 	if err != nil {
 		return Result{}, fmt.Errorf("analyze: %w", err)
+	}
+	snapshot, err = source.Extract(ctx, snapshot)
+	if err != nil {
+		return Result{}, fmt.Errorf("analyze: extract: %w", err)
+	}
+	if len(opts.Classification.GovernedRoots) == 0 {
+		opts, err = discoverLayout(snapshot, opts)
+		if err != nil {
+			return Result{}, fmt.Errorf("analyze: discover: %w", err)
+		}
 	}
 	tree, err := buildResources(snapshot, opts)
 	if err != nil {
@@ -57,5 +63,8 @@ func Analyze(ctx context.Context, opts Options) (Result, error) {
 	}
 	directives, validation := parseDirectives(snapshot)
 	diagnostics = append(applySuppressions(diagnostics, directives), validation...)
+	if err := ctx.Err(); err != nil {
+		return Result{}, fmt.Errorf("analyze: %w", err)
+	}
 	return Result{Graph: graph, Diagnostics: diagnostics}, nil
 }
