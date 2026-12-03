@@ -168,7 +168,7 @@ func (l *ownershipLayout) selectRoots(roots []string) error {
 	return nil
 }
 
-func (l ownershipLayout) classify(dir string) (PackageClass, string) {
+func (l ownershipLayout) classify(dir string, pkg source.Package) (PackageClass, string) {
 	if l.global != "" && within(l.global, dir) {
 		return GlobalPackage, l.global
 	}
@@ -177,12 +177,20 @@ func (l ownershipLayout) classify(dir string) (PackageClass, string) {
 			return GovernedPackage, root
 		}
 	}
-	// Out-of-selection local code and out-of-repository replacements are not
-	// trusted from ModulePath/import spelling. Without provenance in Snapshot,
-	// third-party code conservatively remains unclassified. Only the actual
-	// toolchain's standard-library directory is recognized here as external.
-	if !within(l.repository, dir) && within(l.standard, dir) {
+	// Local paths never become external through import spelling. Versioned
+	// dependency provenance comes only from the trusted loader, and does not
+	// authorize syntax escaping the resolved module directory through symlinks.
+	if within(l.repository, dir) {
+		return UnclassifiedPackage, ""
+	}
+	if within(l.standard, dir) {
 		return ExternalPackage, ""
+	}
+	if moduleDir := pkg.DownloadedModuleDir(); moduleDir != "" {
+		canonical, err := canonicalPath(moduleDir)
+		if err == nil && within(canonical, dir) {
+			return ExternalPackage, ""
+		}
 	}
 	return UnclassifiedPackage, ""
 }
@@ -284,7 +292,7 @@ func (t ResourceTree) addPackage(layout ownershipLayout, pkg source.Package) err
 	}
 	class, root := UnclassifiedPackage, ""
 	if dir != "" {
-		class, root = layout.classify(dir)
+		class, root = layout.classify(dir, pkg)
 	}
 	if previous, exists := t.PackageClasses[pkg.ID]; exists && previous != class {
 		return errors.New("conflicting package identity")

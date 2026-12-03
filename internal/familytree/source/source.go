@@ -80,6 +80,15 @@ type Package struct {
 	Info                            *types.Info
 	Types                           *types.Package
 	compilerOrigins                 map[*ast.File][]string
+	downloadedModuleDir             string
+}
+
+// DownloadedModuleDir returns the resolved directory of a versioned dependency.
+// Only Load establishes this provenance from Go tooling. Main/workspace modules
+// and filesystem replacements have no downloaded-module provenance. Callers must
+// still canonicalize this directory and validate syntax containment within it.
+func (p Package) DownloadedModuleDir() string {
+	return p.downloadedModuleDir
 }
 
 // CompilerOrigins returns build-selected source filenames for syntax synthesized

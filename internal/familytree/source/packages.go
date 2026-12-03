@@ -92,6 +92,7 @@ func packageSnapshot(ctx context.Context, roots []*packages.Package) (Snapshot, 
 		}
 		if pkg.Module != nil {
 			result.ModulePath = pkg.Module.Path
+			result.downloadedModuleDir = downloadedModuleDirectory(pkg.Module)
 		}
 		if len(pkg.GoFiles) != 0 {
 			result.Dir = filepath.Dir(pkg.GoFiles[0])
@@ -102,4 +103,19 @@ func packageSnapshot(ctx context.Context, roots []*packages.Package) (Snapshot, 
 		return Snapshot{}, fmt.Errorf("load source: %w", errors.Join(loadErrors...))
 	}
 	return snapshot, nil
+}
+
+func downloadedModuleDirectory(module *packages.Module) string {
+	if module == nil || module.Main {
+		return ""
+	}
+	if module.Replace != nil {
+		module = module.Replace
+	}
+	// A filesystem replacement has no version. Remote-looking import paths
+	// alone never establish dependency provenance.
+	if module.Main || module.Version == "" {
+		return ""
+	}
+	return module.Dir
 }
