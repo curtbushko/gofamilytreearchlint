@@ -3,6 +3,10 @@ issuetype: Story
 parent: FTA
 summary: Observed graph and dependency hard rules
 description: |
+  ## Delivery-stage clarification
+
+  Story 04 verifies ownership/classification/relation facts, not dependency/interface verdicts implemented in Stories 05/06. Full accepted behavior remains required by the cross-referenced structured criteria; no rule or policy has been waived. Earlier blocked acceptance demonstrated why the stages must be distinguished.
+
   ## Accepted human policy corrections
 
   Approval source: the human's explicit reply recorded in docs/decision-register.md, IDs FTA-20261203-005049 through FTA-20261203-005052. These decisions supersede conflicting historical proposal text below; do not ask again for the allowlist, test exemption or generated-code placement choices.
@@ -116,7 +120,10 @@ acceptanceCriteria:
   description: References and imports are checked even with no call; same-package resolved objects are not discarded.
     Import/reference multiplicity follows a documented deterministic reporting policy without losing evidence.
 - id: S05-AC4
-  description: Parent-owned sibling composition through concrete values/interfaces/callbacks passes; neither inferred
-    runtime wiring nor sibling structural satisfaction invents a sibling-import violation. No hard rule can be disabled
-    through a comment or checker option.
+  description: Parent-owned sibling composition through concrete values/interfaces/callbacks passes; inferred runtime
+    wiring or sibling structural satisfaction does not invent a sibling-import violation. Real fixtures reject an
+    API test importing its Server sibling and reject equivalent dependency violations in generated code; classify
+    pkg imports globally and do not grant global packages root-to-root privileges. No hard dependency rule can be
+    disabled by a comment/checker option. These are actual rule verdicts, not only ownership/relation classifications,
+    and complete the enforcement scenarios referenced from S04-AC2/3.
 issuelinks: []

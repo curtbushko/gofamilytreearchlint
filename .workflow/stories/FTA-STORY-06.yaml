@@ -3,6 +3,10 @@ issuetype: Story
 parent: FTA
 summary: Interface locality, structural checks and bindings
 description: |
+  ## Delivery-stage clarification
+
+  Story 04 verifies ownership/classification/relation facts, not dependency/interface verdicts implemented in Stories 05/06. Full accepted behavior remains required by the cross-referenced structured criteria; no rule or policy has been waived. Earlier blocked acceptance demonstrated why the stages must be distinguished.
+
   ## Accepted human policy corrections
 
   Approval source: the human's explicit reply recorded in docs/decision-register.md, IDs FTA-20261203-005049 through FTA-20261203-005052. These decisions supersede conflicting historical proposal text below; do not ask again for the allowlist, test exemption or generated-code placement choices.
@@ -119,6 +123,9 @@ acceptanceCriteria:
     is not a hard failure.
 - id: S06-AC4
   description: External/stdlib interfaces, sibling accidental satisfaction and parent sibling wiring are not falsely
-    rejected. Generated interfaces, embedding, aliases and generic type/method-set handling follow the approved
-    identity policy; unsupported analysis is explicit rather than silently treated as complete.
+    rejected. Generated service interfaces and ordinary interfaces receive the same structural locality checks according
+    to their directory owners, including real positive/negative cases. Alias references preserve original type identity
+    without bypassing locality. Embedding/generic method-set handling has realistic tests or explicit unsupported-analysis
+    limits; no claim of complete analysis is made for unsupported cases. This criterion supplies structural enforcement
+    beyond the ownership facts verified by S04-AC3.
 issuelinks: []

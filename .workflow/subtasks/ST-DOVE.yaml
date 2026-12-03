@@ -3,6 +3,10 @@ issuetype: Sub-task
 parent: FTA-STORY-04
 summary: '`resources.go`, ownership tests and owned fixture additions'
 description: |
+  ## Focused ownership-stage acceptance repair
+
+  All accepted human policies remain unchanged. Add real-source regression scenarios for (1) loading an unused child without requiring a call, (2) moving a definition from a governed directory into repository-root pkg then reloading and observing global classification with no allowlist, and (3) generated service-interface ownership alongside existing generated messages/aliases/tests. Verify the entire current clean ownership candidate, including compiler provenance and module-classification repairs. Do not implement the dependency/interface verdict engines here; those complete the explicit S05/S06 enforcement criteria. Read the revised S04 criterion descriptions and .workflow/execution.md.
+
   ## Accepted human policy corrections
 
   Approval source: the human's explicit reply recorded in docs/decision-register.md, IDs FTA-20261203-005049 through FTA-20261203-005052. These decisions supersede conflicting historical proposal text below; do not ask again for the allowlist, test exemption or generated-code placement choices.

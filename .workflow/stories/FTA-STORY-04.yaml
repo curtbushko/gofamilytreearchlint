@@ -3,6 +3,10 @@ issuetype: Story
 parent: FTA
 summary: Disk ownership, global packages and root boundaries
 description: |
+  ## Delivery-stage clarification
+
+  Story 04 verifies ownership/classification/relation facts, not dependency/interface verdicts implemented in Stories 05/06. Full accepted behavior remains required by the cross-referenced structured criteria; no rule or policy has been waived. Earlier blocked acceptance demonstrated why the stages must be distinguished.
+
   ## Accepted human policy corrections
 
   Approval source: the human's explicit reply recorded in docs/decision-register.md, IDs FTA-20261203-005049 through FTA-20261203-005052. These decisions supersede conflicting historical proposal text below; do not ask again for the allowlist, test exemption or generated-code placement choices.
@@ -103,19 +107,23 @@ description: |
 status: To Do
 acceptanceCriteria:
 - id: S04-AC1
-  description: Canonical real paths and definition positions assign directly contained files/symbols to their directory
-    resource. Self, child, descendant, ancestor and cross-branch relations have exact expected paths; unused children
-    remain legal.
+  description: Canonical real paths and definition positions assign files/symbols to their directory resources.
+    Self, child, descendant, ancestor and cross-branch relations have exact expected paths. Loading/building ownership
+    for an unused child succeeds without requiring an observed parent-to-child dependency; full dependency-rule
+    legality is enforced by S05-AC2.
 - id: S04-AC2
-  description: Repository-root pkg/** is automatically global without an allowlist; moving code there changes its
-    scope. Canonical ownership distinguishes governed, global, external and unclassified packages, including local
-    workspace/modules. Top-level governed roots may call other roots, but no descendants gain cross-root or skip-level
-    access; cmd entry points have no blanket bypass. Other local out-of-root packages are not silently external.
+  description: Classify canonical repository-root pkg/** as global without an allowlist. A real Go fixture relocated
+    from a governed resource into pkg must change classification after reloading. Distinguish governed, global,
+    genuine external and unclassified local/workspace packages. Represent top-level governed roots, cmd/app and
+    exact cross-root/descendant relations without granting global packages governed-root status. This criterion
+    verifies ownership and relation facts; S05-AC2/4 supplies actual import/call permission verdicts.
 - id: S04-AC3
-  description: Test source follows production boundaries, including external-package tests; API tests cannot import
-    a Server sibling. Generated messages and service interfaces can live anywhere and follow the same directory
-    rules. Alias references preserve ordinary source/object ownership; generated code or aliases cannot bypass the
-    rules. Standard-library/genuinely external symbols remain distinct.
+  description: Production tests and external-package tests receive the same directory ownership as production source;
+    demonstrate API-test-to-Server as the sibling/cross-branch relation rather than an exemption. Handwritten/generated
+    messages and generated service interfaces use ordinary directory ownership, and aliases preserve definition/object
+    identity without a special bypass. Distinguish standard-library/genuine external symbols. Actual dependency
+    rejection is required by S05-AC2/4, and structural interface enforcement by S06-AC4; classifier-only evidence
+    does not satisfy those later criteria.
 - id: S04-AC4
   description: Missing/ambiguous roots, symlink escapes and overlapping classifications are rejected or explicitly
     classified according to the accepted policy, never silently clean. Ownership is tested from source positions,

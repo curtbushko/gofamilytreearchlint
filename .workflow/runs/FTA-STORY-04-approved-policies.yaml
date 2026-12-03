@@ -1,0 +1,18 @@
+# New scope snapshot after the human resolved 1c-a–d in docs/decision-register.md.
+# The prior blocked Director is confirmed stopped and explicitly released.
+runID: FTA-STORY-04-approved-policies-delivery
+template: {id: runtime-dispatch, version: 1}
+inputs:
+  story: FTA-STORY-04
+  targetNode: gamingrig
+  subtasks: [ST-DOVE]
+  sourceRevision:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-04
+    commit: ec12bf5f1a05e2a03813fda67e3e6e6cf99e210f
+  integrationTarget:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-04
+    branch: fta/story-04
+  repairBudget: {maxCycles: 3}
+bindings:
+  director:
+    - template: {id: director, version: 1}
