@@ -17,6 +17,9 @@ import (
 )
 
 const (
+	e2eDependencyStory   = "FTA-STORY-05"
+	e2eHardSuppression   = "hard-suppression"
+	e2eIndependent       = "independent-imports-governed"
 	e2eGrandchild        = "grandchild"
 	e2eBinding           = "binding"
 	e2eContracts         = "contracts"
@@ -172,6 +175,9 @@ func TestE2EScaffold(t *testing.T) {
 				t.Fatal(err)
 			}
 			e2ePositions(t, work, scenario.Diagnostics)
+			if scenario.Owner == e2eDependencyStory || scenario.Name == e2eHardSuppression {
+				t.Skip("activated against real dependency analysis")
+			}
 			if scenario.Pending != "" {
 				t.Skip("policy pending " + scenario.Pending + "; owner " + scenario.Owner)
 			}
@@ -189,6 +195,10 @@ func TestE2EScaffold(t *testing.T) {
 func TestE2ERealAnalysisPending(t *testing.T) {
 	for _, scenario := range e2eScenarios(t) {
 		t.Run(scenario.Name, func(t *testing.T) {
+			if scenario.Owner == e2eDependencyStory || scenario.Name == e2eHardSuppression {
+				e2eDependencyScenario(t, scenario)
+				return
+			}
 			t.Skip("NOT real-analysis coverage; activate with real analyzer in " + scenario.Owner + "; open: " + scenario.Pending)
 		})
 	}

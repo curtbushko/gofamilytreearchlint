@@ -106,6 +106,9 @@ func TestLoadSelectedBuild(t *testing.T) {
 	}
 	var internal, external bool
 	for _, pkg := range snapshot.Packages {
+		if pkg.ID == "example.test/selected.test" {
+			t.Fatal("Go's synthetic test executable was included as application source")
+		}
 		internal = internal || pkg.Types.Scope().Lookup("InternalTest") != nil
 		external = external || pkg.Types.Scope().Lookup("ExternalTest") != nil
 	}

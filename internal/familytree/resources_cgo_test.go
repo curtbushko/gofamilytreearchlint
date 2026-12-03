@@ -75,6 +75,19 @@ func TestSharedCompilerCacheOwnership(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	graph, err := buildGraph(extracted, tree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, symbol := range graph.Symbols {
+		if symbol.Name == "Answer" && symbol.Owner != tree.PackageOwners[symbol.PackageID] {
+			t.Errorf("graph lost compiler package ownership: %+v", symbol)
+		}
+	}
+	diagnostics, err := check(t.Context(), Analysis{Source: extracted, Tree: tree, Graph: graph}, dependencyRules())
+	if err != nil || len(diagnostics) != 0 {
+		t.Fatalf("independent CGO packages rejected: %+v %v", diagnostics, err)
+	}
 	answers := 0
 	for _, definition := range extracted.Definitions {
 		if definition.Name != "Answer" {
