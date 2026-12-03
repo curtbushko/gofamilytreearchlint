@@ -3,9 +3,17 @@ issuetype: Story
 parent: FTA
 summary: Self-hosted CI conformance and pilot
 description: |
+  ## Accepted normal Go repository invocation
+
+  The human explicitly corrected the proposed mandatory configuration: assume execution at the repository root; pkg/ and cmd/ are off that root, and use normal Go package/layout/call-graph knowledge. See accepted FTA-20261203-162626 in docs/decision-register.md and design §6. This supersedes any earlier mandatory --repo/--root or manually listed forest recommendation.
+
+  Normal use must discover Go packages, command entry points and resource ownership automatically from the current repository and selected build. Root pkg/ is global without an allowlist. Recognize conventional cmd/app + internal/platform, multiple commands and a module-root library + cmd/app; preserve root-to-root permissions and every descendant boundary. Do not make users enumerate these roots. Internal ownership/Options helpers may evolve to represent legitimate command-root boundaries; do not broadly allow arbitrary overlapping roots or promote dependencies to roots merely to avoid reporting violations. The source graph is observed evidence checked against disk ownership, not an authority that invents permitted ownership.
+
+  The accepted design already requires lint diagnostics, JSON graph export, actionable fields, no source rewriting and hard-rule failures. Implement/document/test ordinary Go CLI mechanics within those outcomes without asking the human to choose parser libraries, cosmetic field names or mandatory directory setup. Remaining CLI/output proposal entries are recommendations, not claimed human approvals. Escalate only a concrete material scope/security/established-contract change, not missing low-level detail. Maintain separate code/test and triggered architecture/security/usability/maintenance reviews.
+
   ## Accepted suppression format and validation contract
 
-  The human explicitly approved FTA-20261203-062912 and added: “The format of the rule should be checked.” See docs/decision-register.md and design sections 2, 5 and 8e. This resolves 1c-e; do not request approval of these IDs/severities again. Public CLI/output schema choices 1c-f remain separate.
+  The human explicitly approved FTA-20261203-062912 and added: “The format of the rule should be checked.” See docs/decision-register.md and design sections 2, 5 and 8e. This resolves 1c-e; do not request approval of these IDs/severities again. Normal repository-root invocation and discovery are accepted; low-level CLI/output mechanics remain engineering choices within the accepted design outcomes.
 
   - Preserve/freeze FTA001–FTA007; add FTA008 unknown correctly formatted ID, FTA009 malformed directive/ID or missing explanation, FTA010 unused valid warning suppression, FTA011 attempted suppression of a known non-warning/error rule. All four validation diagnostics have Error severity and fail lint; they are unsuppressible.
   - Parse and validate the complete line-comment directive `//familytree:ignore FTA007 -- <non-empty explanation>`. Validate the ID as uppercase FTA plus exactly three ASCII decimal digits before registry lookup: FTA7/fta007 are malformed (009), while FTA999 has valid shape but is unknown (008). Do not silently repair tokens.
@@ -22,7 +30,7 @@ description: |
   - Tests obey production resource boundaries. An API test must not import Server when they are sibling descendants. No integration-test exemption.
   - Generated code may belong anywhere and follows the same ownership/dependency rules as handwritten code. Preserve ordinary definition/object identity for aliases, without inventing a generated/alias bypass or claiming a separately approved alias-specific exception.
 
-  These are accepted intent, not evidence of completed implementation. Use TDD and current independent Go code/test and triggered specialist review. Diagnostic validation 1c-e is accepted by FTA-20261203-062912; public CLI/output contract 1c-f remains open.
+  These are accepted intent, not evidence of completed implementation. Use TDD and current independent Go code/test and triggered specialist review. Diagnostic validation 1c-e is accepted by FTA-20261203-062912; normal repository-root discovery is accepted; use routine Go CLI judgment within the accepted output/failure constraints.
 
   Draft decomposition proposal FTA-20261201-124059 under human-owned Epic FTA.
   Approval source for parent identity: the user explicitly supplied FTA in this conversation.
@@ -103,7 +111,7 @@ description: |
   | 1c-c | ✓ Agreed — Tests obey production boundaries; no API-to-Server sibling import or integration-test exemption. See FTA-20261203-005051. | ST-DOVE, ST-TERN |
   | 1c-d | ✓ Agreed — Generated code may live anywhere and follows ordinary rules. Keep definition-based alias ownership, with no new exception. See FTA-20261203-005052. | ST-DOVE, ST-HAWK |
   | 1c-e | ✓ Agreed — FTA-20261203-062912 freezes FTA001–FTA011; invalid/unknown/unused/non-warning suppression requests are errors, and the complete directive plus rule-ID format must be validated. | ST-JADE, ST-KITE, ST-LYNX |
-  | 1c-f | ◆ Decision — CLI and machine-output public contract: commands/options, classification input, graph/diagnostic schema, exit statuses. The design's sample syntax is not accepted. Use an in-process runner until this is settled. Restore/provide the linked architecture document or confirm this design is the complete applicable architecture input before final conformance acceptance. | ST-LYNX, ST-MOSS, ST-TERN |
+  | 1c-f | ✓ Agreed in part — FTA-20261203-162626 requires ordinary repository-root invocation with automatic Go layout discovery, not mandatory root/repo flags. Other proposal mechanics are recommendations, not invented human agreements; implement routine choices within the design, escalating only material departures. The missing architecture link remains a source limitation. | ST-KITE, ST-LYNX, ST-MOSS, ST-TERN |
 
   Routine choices such as helper names do not require further approval within accepted scope. Resolving these choices must update the design/decision record with actual approval evidence; this plan must not silently turn recommendations into agreements.
 

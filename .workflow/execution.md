@@ -14,6 +14,10 @@ The human explicitly resolved the Story 4 policy blocker: repository-root `pkg/`
 
 The human accepted FTA-20261203-062912 and explicitly requires rule-format checking. FTA008 unknown ID, FTA009 malformed directive/ID or missing explanation, FTA010 unused warning suppression, and FTA011 attempted suppression of a known error rule all have Error severity and are unsuppressible. Validate uppercase `FTA` plus exactly three ASCII digits and the full declaration-local `//familytree:ignore FTA007 -- <non-empty explanation>` structure. Preserve FTA001–FTA007 and every underlying hard-rule failure. This resolves 1c-e; public CLI/output contracts remain separate. See the decision register for approval evidence and precedence.
 
+## Accepted repository-root operation
+
+The human corrected the CLI assumptions in FTA-20261203-162626: run from the repository root, with root `pkg/` and `cmd/` conventions and automatic Go package/layout/resource discovery. No mandatory root/repository flags or architecture manifest for normal use. Cover conventional cmd/app plus internal/platform, multiple commands and a module-root library with cmd/app; do not redefine arbitrary callees as roots to legalize bad edges. This supersedes the earlier mandatory-directory-configuration proposal. Other command/output mechanics remain routine implementation choices under the existing design, not claimed human agreements; only material departures require escalation.
+
 ## Stage verification boundaries
 
 Story 04 delivers ownership/classification and exact resource relations. Its initial policy-corrected wording accidentally demanded rule verdicts from the later dependency/interface stages; independent scenario acceptance correctly left those claims unverified. The refined S04 criteria require actual ownership evidence (including relocation into pkg, unused children and generated service interfaces), while S05-AC2/4 and S06-AC4 retain the full real-checker enforcement scenarios. Stable criterion IDs and prior engine snapshots are preserved. This is delivery decomposition, not a policy change, test waiver or assertion that unavailable rule engines pass.

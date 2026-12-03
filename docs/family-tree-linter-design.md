@@ -253,12 +253,20 @@ internal/familytree/
 
 These are implementation file responsibilities, **not** a requirement to introduce service, repository, manager, adapter, or graph-database layers.
 
-Suggested commands (CLI syntax not yet accepted):
+### Repository-root operation
+
+The human explicitly requires normal execution from the repository root (FTA-20261203-162626). Discover packages, command entry points and resource ownership using normal Go layout/build facts and the directory tree. Root `pkg/` is global, root `cmd/` supplies command entry points, and conventional layouts such as `cmd/app` with `internal/platform`, several commands, or a module-root library with `cmd/app` must work without a manually enumerated forest.
+
+Normal workflow examples:
 
 ```text
-familytree lint --root ./internal/platform
-familytree graph --root ./internal/platform --format json
+gofamilytreearchlint lint
+gofamilytreearchlint graph
 ```
+
+Do not require `--repo` or `--root` for ordinary use or an architecture manifest merely to describe conventional Go structure. Optional advanced overrides, if useful, are not the normal setup path. Directory ownership remains authoritative: the observed graph must not be used to promote arbitrary callees to roots and make violations disappear. Entry-point boundaries may be logically separate roots even when a repository-root library also has Go files; preserve descendant restrictions rather than applying a blanket `cmd/` exemption.
+
+Command/option spelling, output encoding details and conventional failure handling are implementation choices within the accepted lint/graph/diagnostic outcomes, not new architectural agreements. Document and test the concrete interface; seek approval only for a material departure from accepted scope or an established public contract.
 
 The initial tool should **not** rewrite code, auto-move resources, or require custom FTA source metadata. Refactoring support can consume the same graph later.
 
