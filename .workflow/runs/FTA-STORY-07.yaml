@@ -1,0 +1,16 @@
+runID: FTA-STORY-07-delivery
+template: {id: runtime-dispatch, version: 1}
+inputs:
+  story: FTA-STORY-07
+  targetNode: gamingrig
+  subtasks: [ST-JADE]
+  sourceRevision:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-07
+    commit: 2dee5f6ac34bcf8b37e5710291949b6dca57b933
+  integrationTarget:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-07
+    branch: fta/story-07
+  repairBudget: {maxCycles: 3}
+bindings:
+  director:
+    - template: {id: director, version: 1}
