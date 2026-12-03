@@ -12,8 +12,8 @@ import (
 func TestGraphSymlinkRoot(t *testing.T) {
 	root := t.TempDir()
 	writeOwnershipFiles(t, root, map[string]string{
-		"go.mod": "module example.com/alias\n\ngo 1.25\n",
-		"app/code.go": `package app
+		cgoModuleFile: "module example.com/alias\n\ngo 1.25\n",
+		ownershipAppSource: `package app
 import (
  "example.com/alias/app/child"
  "example.com/alias/app/child/leaf"
@@ -55,7 +55,7 @@ func Run() { child.Open(); leaf.Open() }
 			}
 			var got []verdict
 			for _, d := range diagnostics {
-				if d.Rule != ruleSkipped || d.SourceOwner != "app" || d.TargetOwner != "app/child/leaf" {
+				if d.Rule != ruleSkipped || d.SourceOwner != "app" || d.TargetOwner != depLeaf {
 					t.Fatalf("unexpected dependency verdict: %+v", d)
 				}
 				got = append(got, verdict{d.Rule, d.SourceOwner, d.TargetOwner, d.Dependency, mustRelativeGraphPath(t, input, d.Position.Filename), d.Position.Line, d.Position.Column})

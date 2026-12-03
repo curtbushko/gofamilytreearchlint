@@ -12,6 +12,7 @@ import (
 
 const (
 	depChild         = "app/child"
+	depLeaf          = "app/child/leaf"
 	depOther         = "other"
 	depOtherDeep     = "other/deep"
 	depGeneratedFile = "generated.pb.go"
@@ -109,16 +110,16 @@ var Ref = local.Open
 		t.Fatal(err)
 	}
 	want := map[[3]string]bool{
-		{ownershipApp, "app/child/leaf", ruleSkipped}: true,
-		{ownershipApp, depOtherDeep, ruleBranch}:      true,
-		{depChild, depOther, ruleBranch}:              true,
-		{"app/up", "app/child/leaf", ruleBranch}:      true,
-		{"pkg/reverse", depOther, ruleGlobal}:         true,
-		{"app/child/up", depChild, ruleUpward}:        true,
-		{ownershipCommand, depOtherDeep, ruleBranch}:  true,
-		{"app/nested", "app/pkg", ruleBranch}:         true,
-		{"app/importonly", depOtherDeep, ruleBranch}:  true,
-		{"app/descendant", depOtherDeep, ruleBranch}:  true,
+		{ownershipApp, depLeaf, ruleSkipped}:         true,
+		{ownershipApp, depOtherDeep, ruleBranch}:     true,
+		{depChild, depOther, ruleBranch}:             true,
+		{"app/up", depLeaf, ruleBranch}:              true,
+		{"pkg/reverse", depOther, ruleGlobal}:        true,
+		{"app/child/up", depChild, ruleUpward}:       true,
+		{ownershipCommand, depOtherDeep, ruleBranch}: true,
+		{"app/nested", "app/pkg", ruleBranch}:        true,
+		{"app/importonly", depOtherDeep, ruleBranch}: true,
+		{"app/descendant", depOtherDeep, ruleBranch}: true,
 	}
 	generatedViolation := false
 	seen := make(map[[3]string]bool)
