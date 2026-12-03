@@ -79,6 +79,15 @@ type Package struct {
 	FileSet                         *token.FileSet
 	Info                            *types.Info
 	Types                           *types.Package
+	compilerOrigins                 map[*ast.File][]string
+}
+
+// CompilerOrigins returns build-selected source filenames for syntax synthesized
+// by the trusted Go toolchain (for example CGO output). Only Load establishes
+// this provenance; handwritten generated files and line directives do not. The
+// caller must still canonicalize and validate every origin before using it.
+func (p Package) CompilerOrigins(file *ast.File) []string {
+	return append([]string(nil), p.compilerOrigins[file]...)
 }
 
 // Limitation records an analysis uncertainty rather than inventing an edge.

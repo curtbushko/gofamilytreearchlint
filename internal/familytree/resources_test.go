@@ -17,6 +17,7 @@ import (
 const (
 	ownershipApp = "app"
 	ownershipAPI = "app/api"
+	ownershipPkg = "pkg"
 )
 
 func ownershipPackage(t *testing.T, root, id string, names ...string) source.Package {
@@ -84,13 +85,16 @@ func TestResourceRelations(t *testing.T) {
 	root := t.TempDir()
 	const aChild, aLeaf, aSibling = "a/child", "a/child/leaf", "a/sibling"
 	const bChild, command, global = "b/child", "cmd/app", "pkg/global"
-	packages := make([]source.Package, 0, 8)
-	for _, dir := range []string{"a", aChild, aLeaf, aSibling, "b", bChild, command, global} {
+	packages := make([]source.Package, 0, 9)
+	for _, dir := range []string{"a", aChild, aLeaf, aSibling, "b", bChild, command, global, ownershipPkg} {
 		packages = append(packages, ownershipPackage(t, root, dir, dir+"/file.go"))
 	}
 	tree, err := buildResources(source.Snapshot{Packages: packages}, Options{Root: root, Classification: ClassificationPolicy{GovernedRoots: []string{"a", "b", command}}})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if tree.PackageClasses[ownershipPkg] != GlobalPackage || tree.FileOwners[filepath.Join(root, "pkg/file.go")] != ownershipPkg {
+		t.Fatal("repository pkg endpoint is not globally owned")
 	}
 	tests := []struct {
 		from, to ResourceID
@@ -108,7 +112,9 @@ func TestResourceRelations(t *testing.T) {
 		{command, bChild, CrossRoot, []ResourceID{command, "b", bChild}},
 		{aChild, "b", CrossRoot, []ResourceID{aChild, "a", "b"}},
 		{aChild, bChild, CrossRoot, []ResourceID{aChild, "a", "b", bChild}},
-		{global, "a", CrossRoot, []ResourceID{global, "pkg", "a"}},
+		{global, "a", CrossRoot, []ResourceID{global, ownershipPkg, "a"}},
+		{ownershipPkg, "a", CrossRoot, []ResourceID{ownershipPkg, "a"}},
+		{"a", ownershipPkg, CrossRoot, []ResourceID{"a", ownershipPkg}},
 	}
 	for _, tt := range tests {
 		t.Run(string(tt.from)+"_to_"+string(tt.to), func(t *testing.T) {

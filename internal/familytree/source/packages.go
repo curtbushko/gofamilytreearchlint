@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go/ast"
 	"os"
 	"path/filepath"
 	"slices"
@@ -78,6 +79,17 @@ func packageSnapshot(ctx context.Context, roots []*packages.Package) (Snapshot, 
 		}
 		result := Package{ID: pkg.ID, ImportPath: pkg.PkgPath, Files: pkg.Syntax,
 			FileSet: pkg.Fset, Info: pkg.TypesInfo, Types: pkg.Types}
+		// go/packages parses CompiledGoFiles, which may live in separate build
+		// cache directories. Keep the toolchain's original input provenance,
+		// not adjusted //line positions or a guessed cache-path convention.
+		if pkg.Fset != nil && len(pkg.GoFiles) != 0 {
+			result.compilerOrigins = make(map[*ast.File][]string)
+			for _, file := range pkg.Syntax {
+				if file != nil && !slices.Contains(pkg.GoFiles, pkg.Fset.PositionFor(file.Pos(), false).Filename) {
+					result.compilerOrigins[file] = slices.Clone(pkg.GoFiles)
+				}
+			}
+		}
 		if pkg.Module != nil {
 			result.ModulePath = pkg.Module.Path
 		}

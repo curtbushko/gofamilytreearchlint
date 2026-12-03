@@ -51,8 +51,9 @@ type Resource struct {
 
 // ResourceTree is a forest. Root is populated only for a single governed root;
 // Roots is the authoritative, sorted list. Global owners are not governed roots.
-// FileOwners keys are canonical absolute filenames, including tests/generated
-// files. Definitions keep their source/object identity; no aliases are rewritten.
+// FileOwners keys are canonical absolute syntax filenames, including tests and
+// generated files. Compiler-synthesized syntax uses validated original input
+// directories from source.Load. Definitions keep their source/object identity.
 type ResourceTree struct {
 	Root           ResourceID
 	Roots          []ResourceID
@@ -196,8 +197,9 @@ func (t ResourceTree) addOwner(layout ownershipLayout, dir, root string, class P
 	return owner
 }
 
-// buildResources assigns ownership exclusively from canonical disk paths. It
-// returns no partial result on missing files, mixed-directory syntax or bad roots.
+// buildResources assigns ownership from canonical disk paths, using trusted
+// loader provenance for compiler-synthesized syntax. It returns no partial result
+// on missing files, mixed-directory source origins or bad roots.
 func buildResources(snapshot source.Snapshot, opts Options) (ResourceTree, error) {
 	layout, err := newOwnershipLayout(opts)
 	if err != nil {
@@ -234,11 +236,21 @@ func packageDiskFiles(pkg source.Package) ([]string, string, error) {
 		if err != nil {
 			return nil, "", fmt.Errorf("source file %q: %w", name, err)
 		}
-		if dir != "" && dir != filepath.Dir(path) {
-			return nil, "", errors.New("source files span canonical directories")
-		}
-		dir = filepath.Dir(path)
 		files = append(files, path)
+		origins := pkg.CompilerOrigins(file)
+		if len(origins) == 0 {
+			origins = []string{path}
+		}
+		for _, origin := range origins {
+			original, err := canonicalPath(origin)
+			if err != nil {
+				return nil, "", fmt.Errorf("source origin %q: %w", origin, err)
+			}
+			if dir != "" && dir != filepath.Dir(original) {
+				return nil, "", errors.New("source files span canonical directories")
+			}
+			dir = filepath.Dir(original)
+		}
 	}
 	if dir == "" && pkg.Dir != "" {
 		canonical, err := canonicalPath(pkg.Dir)
