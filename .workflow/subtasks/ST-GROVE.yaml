@@ -20,7 +20,11 @@ description: |
   `graph.go`, dependency part of `rules.go`, focused tests and dependency fixture activation; ST-FERN facts + ST-DOVE tree → graph and real dependency diagnostics
 
   ## Acceptance and TDD
-  RED legal/illegal cases against real checker → graph/rules → refactor; S05-AC1–4. Activate corresponding Story-2 scenarios without stubs
+  RED legal/illegal cases against real checker → graph/rules → refactor; S05-AC1–4. Activate corresponding Story-2 scenarios without stubs.
+
+  Read the complete current criteria in .workflow/stories/FTA-STORY-05.yaml. This Story supplies real permission verdicts that Story 04 deliberately did not claim: root-to-root pass, root-to-other-root-descendant rejection, descendant cross-root rejection, API-test-to-Server rejection, ordinary generated-code boundary rejection, and global-pkg imports without allowlists. Keep FTA006 for global-to-governed implementation dependencies, unused-child legality and parent-owned sibling callback composition.
+  Align the older E2E shared-protobuf and independent-import fixtures with the accepted physical repository-root pkg convention rather than granting non-pkg directories an artificial global exemption. Preserve diagnostic ID/severity/position/endpoint/owner/path evidence and deterministic resource aggregation. Use the delivered package-qualified compiler ownership metadata; filename-only lookup is ambiguous for compiler-cache syntax shared by packages.
+  Tests may compose real production loading, ownership, graph and dependency-rule stages before the final CLI pipeline exists. Do not replace real source facts or rule results with fixture-literal diagnostics, and do not expose a production fake-rule flag or falsely successful incomplete default analyzer. Unsupported/unclassified boundaries must not silently become clean passes.
 
   ## Required reviewers
   Independent go-code-reviewer and go-test-reviewer, plus: `architecture-reviewer`. Bind architecture/security/usability/maintenance specialists when triggered; all required reviews must pass on the frozen candidate.
