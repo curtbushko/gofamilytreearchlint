@@ -8,10 +8,24 @@ covers every design §7 row, splitting receiver, suppression and build-tag
 variants into named cases. IDs and the test-private JSON transport are provisional,
 not a public machine-output/exit-status contract. Policy-dependent entries name
 the open `1c-*` question and deliberately have no guessed diagnostic expectation.
-Each entry names its real-analysis owning Story.
+Each entry names its real-analysis enforcing Story, not merely a prerequisite:
+source facts are Story 03, ownership/classification 04, dependency rules 05,
+interface rules 06, suppressions 07, CLI/output 08, and final conformance 09.
+`TestE2EScenarioOwnership` pins these assignments against the Story acceptance
+contracts. Shared-contract legality and independent-to-governed rejection need
+Story 04 classification, but their enforcing rules belong to Story 05. Likewise,
+`alternate-tags` includes FTA001 enforcement (05), while `default-tags` covers
+source selection (03); `same-package-files` covers resource ownership (04).
+These labels do not activate any pending real-analysis assertions.
 
 ## What is executable now
 
+- `TestE2ESamePackageDiskOwners` runs real source loading and disk ownership on
+  `same/one.go` and `same/two.go`. `TestE2EDiskOwnership` loads the separate
+  `testdata/ownership` module with test variants and extracts actual definitions.
+  It checks global root `pkg/`, nested governed `pkg`, sibling test ownership,
+  generated files, and ordinary alias identity. These are ownership-stage checks,
+  not dependency-rule or CLI conformance.
 - `TestE2EScaffold` copies the fixture module into a fresh `t.TempDir` for each
   case, validates diagnostic position anchors against Go tokens, sends an
   independent deterministic test-only rule script through production `check`,
@@ -58,8 +72,10 @@ and add all resulting diagnostics; do not filter unexpected errors to pass a cas
 The scaffold's generic scripted reasons/fixes must also become rule-specific
 hierarchy-first repair assertions when those rules land.
 
-The shared-contract and independent-to-governed examples await `1c-a`; directory
-names do not declare independence. Unknown/malformed/unused suppression output
-awaits `1c-e`. Proposed FTA IDs, entry/workspace/test-scope behavior and generated
-interface/alias policies remain unresolved; this scaffold does not settle them.
+The shared-contract and independent-to-governed examples still need Story 05
+fixture adaptation to the accepted global repository-root `pkg/` convention and
+real dependency enforcement; they no longer await an allowlist decision.
+Tests and generated files follow ordinary disk ownership under the accepted
+policy in `docs/decision-register.md`. Unknown/malformed/unused suppression
+output awaits `1c-e`. Public CLI/output and diagnostic contracts remain unresolved.
 A real-project pilot and no-stub release gates remain FTA-STORY-09 work.

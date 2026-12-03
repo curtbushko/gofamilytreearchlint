@@ -17,10 +17,13 @@ import (
 )
 
 const (
-	e2eGrandchild = "grandchild"
-	e2eBinding    = "binding"
-	e2eContracts  = "contracts"
-	e2eMiddle     = "contracts/middle"
+	e2eGrandchild        = "grandchild"
+	e2eBinding           = "binding"
+	e2eContracts         = "contracts"
+	e2eMiddle            = "contracts/middle"
+	e2eUnrelated         = "unrelated"
+	e2eIncidentalValue   = "incidental-value"
+	e2eIncidentalPointer = "incidental-pointer"
 )
 
 // These tests exercise scaffolding, NOT real source analysis or a public output
@@ -54,26 +57,26 @@ func (r e2eRule) Check(ctx context.Context, _ Analysis) ([]Diagnostic, error) {
 		return []Diagnostic{e2eDiagnostic("FTA001", "error", "down/root.go", 6, 19, "down.Run", "down/child/leaf.Open", "down", "down/child/leaf", "call", []ResourceID{"down", "down/child", "down/child/leaf"})}, nil
 	case "upward":
 		return []Diagnostic{e2eDiagnostic("FTA002", "error", "up/child/child.go", 5, 17, "up/child.Run", "up.Open", "up/child", "up", "call", []ResourceID{"up/child", "up"})}, nil
-	case "sibling", "unrelated":
+	case "sibling", e2eUnrelated:
 		file, target, targetOwner := "branches/left/left.go", SymbolID("branches/right.Open"), ResourceID("branches/right")
 		source, column := SymbolID("branches/left.Run"), 20
 		path := []ResourceID{"branches/left", "branches", targetOwner}
-		if r.scenario == "unrelated" {
+		if r.scenario == e2eUnrelated {
 			file, target, targetOwner = "branches/left/unrelated.go", "other.Open", "other"
 			source, column = "branches/left.Outside", 24
 			path = []ResourceID{"branches/left", "branches", ".", targetOwner}
 		}
 		return []Diagnostic{e2eDiagnostic("FTA003", "error", file, 5, column, source, target, "branches/left", targetOwner, "call", path)}, nil
-	case "incidental-value", "incidental-pointer":
+	case e2eIncidentalValue, e2eIncidentalPointer:
 		file := "contracts/middle/value/value.go"
-		if r.scenario == "incidental-pointer" {
+		if r.scenario == e2eIncidentalPointer {
 			file = "contracts/middle/pointer/pointer.go"
 		}
 		owner := ResourceID(filepath.ToSlash(filepath.Dir(file)))
 		symbol := SymbolID(filepath.Base(filepath.Dir(file)) + ".DB")
 		return []Diagnostic{e2eDiagnostic("FTA004", "error", file, 3, 6, symbol, "contracts.Store", owner, e2eContracts, "satisfaction", []ResourceID{e2eContracts, e2eMiddle, owner})}, nil
 	case e2eBinding:
-		structural, err := (e2eRule{scenario: "incidental-value"}).Check(ctx, Analysis{})
+		structural, err := (e2eRule{scenario: e2eIncidentalValue}).Check(ctx, Analysis{})
 		if err != nil {
 			return nil, err
 		}
