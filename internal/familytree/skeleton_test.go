@@ -32,24 +32,10 @@ func TestUnsupportedOperations(t *testing.T) {
 			}
 			return err
 		}},
-		{"resources", func() error {
-			tree, err := buildResources(source.Snapshot{}, Options{})
-			if !reflect.DeepEqual(tree, ResourceTree{}) {
-				t.Errorf("partial tree: %#v", tree)
-			}
-			return err
-		}},
 		{"graph", func() error {
 			graph, err := buildGraph(source.Snapshot{}, ResourceTree{})
 			if !reflect.DeepEqual(graph, Graph{}) {
 				t.Errorf("partial graph: %#v", graph)
-			}
-			return err
-		}},
-		{"relation", func() error {
-			rel, path, err := relation(ResourceTree{}, "a", "b")
-			if rel != "" || len(path) != 0 {
-				t.Errorf("fabricated relationship: %q %v", rel, path)
 			}
 			return err
 		}},
@@ -208,7 +194,7 @@ func TestCheckSequenceAndInput(t *testing.T) {
 }
 
 func TestSourceErrorRemainsInspectable(t *testing.T) {
-	_, err := Analyze(t.Context(), Options{Build: source.Config{Dir: t.TempDir(), Env: []string{"GOWORK=off"}}})
+	_, err := Analyze(t.Context(), Options{Build: source.Config{Dir: t.TempDir(), Env: []string{fixtureGoWorkOff}}})
 	var packageErr packages.Error
 	if !errors.As(err, &packageErr) || errors.Is(err, ErrNotImplemented) {
 		t.Fatalf("lost source error: %v", err)

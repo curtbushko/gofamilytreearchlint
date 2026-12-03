@@ -21,7 +21,7 @@ func TestLoadTypedSource(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	opts := Options{Build: source.Config{Dir: dir, Env: []string{"GOWORK=off"}}}
+	opts := Options{Build: source.Config{Dir: dir, Env: []string{fixtureGoWorkOff}}}
 	snapshot, err := load(t.Context(), opts)
 	if err != nil || len(snapshot.Packages) != 1 {
 		t.Fatalf("load = %#v, %v", snapshot, err)

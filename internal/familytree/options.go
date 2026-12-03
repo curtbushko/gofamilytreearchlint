@@ -9,10 +9,10 @@ type Options struct {
 	Classification ClassificationPolicy
 }
 
-// ClassificationPolicy is an unresolved-policy seam. No path-based trust,
-// allowlist syntax, entry-point privilege or test-scope default is selected here.
+// ClassificationPolicy selects governed directories relative to Root (the
+// repository). Empty selects Root itself. This is an internal input, not a CLI
+// contract. Global repository pkg scope and strict test/generated ownership are
+// automatic; package names and entry points confer no privilege.
 type ClassificationPolicy struct {
-	IndependentPackageIDs []string
-	EntryPackageIDs       []string
-	TestScope             string
+	GovernedRoots []string
 }
