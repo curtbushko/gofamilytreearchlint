@@ -12,6 +12,7 @@ import (
 const (
 	ruleSatisfaction = "FTA004"
 	ruleBinding      = "FTA005"
+	severityWarning  = "warning"
 	satisfactionEdge = "satisfaction"
 	bindingEdge      = "binding"
 )
@@ -159,7 +160,75 @@ type DuplicateNameRule struct{}
 // ID returns the provisional duplicate-name identifier.
 func (DuplicateNameRule) ID() RuleID { return "FTA007" }
 
-// Check reports unavailable duplicate-name analysis.
-func (r DuplicateNameRule) Check(ctx context.Context, _ Analysis) ([]Diagnostic, error) {
-	return nil, unavailableRule(ctx, r.ID())
+func declaredInterfaceSymbols(ctx context.Context, analysis Analysis) ([]Symbol, error) {
+	symbols := make(map[SymbolID]Symbol)
+	for _, symbol := range analysis.Graph.Symbols {
+		symbols[symbol.ID] = symbol
+	}
+	var interfaces []Symbol
+	for _, definition := range analysis.Source.Definitions {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		obj, ok := definition.Object.(*types.TypeName)
+		if !ok || obj.IsAlias() {
+			continue
+		}
+		if _, isInterface := obj.Type().Underlying().(*types.Interface); !isInterface {
+			continue
+		}
+		symbol, ok := symbols[SymbolID(definition.ID)]
+		if !ok {
+			return nil, fmt.Errorf("missing interface symbol %q", definition.ID)
+		}
+		if err := validateEndpoint(analysis.Tree, symbol); err != nil {
+			return nil, err
+		}
+		if symbol.Class == ExternalPackage {
+			continue
+		}
+		interfaces = append(interfaces, symbol)
+	}
+	return interfaces, nil
+}
+
+// Check compares actual declarations, independently of uses or method sets.
+// Aliases retain the original declaration's identity. Each descendant/ancestor
+// pair gets one warning at the descendant declaration.
+func (r DuplicateNameRule) Check(ctx context.Context, analysis Analysis) ([]Diagnostic, error) {
+	if err := validateInterfaceAnalysis(ctx, analysis); err != nil {
+		return nil, fmt.Errorf("check %s: %w", r.ID(), err)
+	}
+	if len(analysis.Source.Definitions) == 0 {
+		return nil, fmt.Errorf("check %s: missing source definitions", r.ID())
+	}
+	interfaces, err := declaredInterfaceSymbols(ctx, analysis)
+	if err != nil {
+		return nil, fmt.Errorf("check %s: %w", r.ID(), err)
+	}
+	byName := make(map[string][]Symbol)
+	for _, symbol := range interfaces {
+		byName[symbol.Name] = append(byName[symbol.Name], symbol)
+	}
+	var diagnostics []Diagnostic
+	for _, descendant := range interfaces {
+		for _, ancestor := range byName[descendant.Name] {
+			if err := ctx.Err(); err != nil {
+				return nil, fmt.Errorf("check %s: %w", r.ID(), err)
+			}
+			rel, path, err := relation(analysis.Tree, ancestor.Owner, descendant.Owner)
+			if err != nil {
+				return nil, fmt.Errorf("check %s: %w", r.ID(), err)
+			}
+			if rel != Child && rel != Descendant {
+				continue
+			}
+			diagnostics = append(diagnostics, Diagnostic{Rule: r.ID(), Severity: severityWarning, Position: descendant.Position,
+				Source: descendant.ID, Target: ancestor.ID, SourceOwner: descendant.Owner, TargetOwner: ancestor.Owner,
+				Dependency: "name", TreePath: path,
+				Reason: fmt.Sprintf("interface %s repeats an ancestor interface name in %s", descendant.Name, ancestor.Owner),
+				Fix:    "Use distinct names for distinct contracts along the resource ancestry."})
+		}
+	}
+	return diagnostics, nil
 }

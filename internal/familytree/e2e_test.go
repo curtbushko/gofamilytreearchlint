@@ -175,7 +175,7 @@ func TestE2EScaffold(t *testing.T) {
 				t.Fatal(err)
 			}
 			e2ePositions(t, work, scenario.Diagnostics)
-			if scenario.Owner == e2eDependencyStory || scenario.Name == e2eHardSuppression || e2eInterfaceOwned(scenario.Name) {
+			if scenario.Owner == e2eDependencyStory || scenario.Name == e2eHardSuppression || e2eInterfaceOwned(scenario.Name) || e2eDuplicateNameOwned(scenario.Name) {
 				t.Skip("activated against real rule analysis")
 			}
 			if scenario.Pending != "" {
@@ -197,6 +197,10 @@ func TestE2ERealAnalysisPending(t *testing.T) {
 		t.Run(scenario.Name, func(t *testing.T) {
 			if scenario.Owner == e2eDependencyStory || scenario.Name == e2eHardSuppression {
 				e2eDependencyScenario(t, scenario)
+				return
+			}
+			if e2eDuplicateNameOwned(scenario.Name) {
+				e2eDuplicateNameScenario(t, scenario)
 				return
 			}
 			if e2eInterfaceOwned(scenario.Name) {

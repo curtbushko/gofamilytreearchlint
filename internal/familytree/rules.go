@@ -177,13 +177,6 @@ func defaultRules() []Rule {
 	}
 }
 
-func unavailableRule(ctx context.Context, code RuleID) error {
-	if err := ctx.Err(); err != nil {
-		return fmt.Errorf("check %s: %w", code, err)
-	}
-	return fmt.Errorf("check %s: %w", code, ErrNotImplemented)
-}
-
 func check(ctx context.Context, analysis Analysis, rules []Rule) ([]Diagnostic, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, fmt.Errorf("check: %w", err)
