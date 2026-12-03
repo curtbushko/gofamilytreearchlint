@@ -5,6 +5,7 @@ import (
 	"go/parser"
 	"go/token"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/curtbushko/gofamilytreearchlint/internal/familytree/source"
@@ -118,6 +119,61 @@ func TestSuppressionRealDeclarationLocality(t *testing.T) {
 	filtered := applySuppressions(warnings, directives)
 	if len(validation) != 0 || len(filtered) != 1 || filtered[0].Rule != warningCode || filtered[0].Position.Line != 4 {
 		t.Fatalf("declaration scope leaked: %+v %+v", filtered, validation)
+	}
+}
+
+// GO-CODE-001 / ARCH-01: adjacency must select one declaration, not a line.
+func TestSuppressionRealFollowingDeclaration(t *testing.T) {
+	for _, tc := range []struct {
+		name, body, keep string
+		warnings         int
+		unused           bool
+	}{
+		{"function body", "func f() { type Store interface { Read() } }", "Store", 1, true},
+		{"later declaration", "type Store interface { Read() }; type Other interface { Close() }", "Other", 2, false},
+		{"unwarned first declaration", "type Unrelated int; type Store interface { Read() }", "Store", 1, true},
+		{"group direct names", "type (Store interface { Read() }; Other interface { Close() })", "", 2, false},
+		{"spec only", "type (\n//familytree:ignore FTA007 -- spec only\nStore interface { Read() }; Other interface { Close() }\n)", "Other", 2, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			child := "package child\n//familytree:ignore FTA007 -- declaration only\n" + tc.body + "\n"
+			if tc.name == "spec only" {
+				child = "package child\n" + tc.body + "\n"
+			}
+			writeOwnershipFiles(t, root, map[string]string{
+				cgoModuleFile:      duplicateNameModule,
+				duplicateAppFile:   "package app\ntype Store interface { Save() }\ntype Other interface { Run() }\n",
+				duplicateChildFile: child,
+			})
+			analysis := dependencyAnalysis(t, root, nil, false, nil)
+			warnings, err := (DuplicateNameRule{}).Check(t.Context(), analysis)
+			if err != nil || len(warnings) != tc.warnings {
+				t.Fatalf("want %d real warnings: %+v %v", tc.warnings, warnings, err)
+			}
+			directives, validation := parseDirectives(analysis.Source)
+			if len(validation) != 0 || len(directives) != 1 {
+				t.Fatalf("want one valid directive: %+v %+v", directives, validation)
+			}
+			var want []Diagnostic
+			if tc.keep != "" {
+				offset := strings.LastIndex(child, tc.keep+" interface")
+				for _, warning := range warnings {
+					if warning.Position.Offset == offset {
+						want = append(want, warning)
+					}
+				}
+				if len(want) != 1 {
+					t.Fatalf("missing baseline warning for %s: %+v", tc.keep, warnings)
+				}
+			}
+			if tc.unused {
+				want = append(want, directiveDiagnostic(ruleUnused, directives[0]))
+			}
+			if got := applySuppressions(warnings, directives); !reflect.DeepEqual(got, want) {
+				t.Fatalf("declaration locality: got %+v; want %+v", got, want)
+			}
+		})
 	}
 }
 

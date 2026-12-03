@@ -137,8 +137,12 @@ func trailingDirective(fs *token.FileSet, file *ast.File, comment *ast.Comment) 
 // covers only that spec. Neither can exempt a declaration nested in a body.
 func followingDeclarations(fs *token.FileSet, file *ast.File, group *ast.CommentGroup) []token.Position {
 	var found []token.Position
+	matched := false
 	end := fs.PositionFor(group.End(), false)
 	ast.Inspect(file, func(node ast.Node) bool {
+		if matched {
+			return false
+		}
 		var start token.Pos
 		var names []*ast.Ident
 		switch decl := node.(type) {
@@ -158,13 +162,19 @@ func followingDeclarations(fs *token.FileSet, file *ast.File, group *ast.Comment
 			start, names = decl.Pos(), decl.Names
 		case *ast.FuncDecl:
 			start, names = decl.Pos(), []*ast.Ident{decl.Name}
+		case *ast.ImportSpec:
+			start = decl.Pos()
 		}
-		if len(names) > 0 && start.IsValid() {
+		if start.IsValid() {
 			pos := fs.PositionFor(start, false)
 			if pos.Filename == end.Filename && pos.Line == end.Line+1 {
+				// AST traversal is lexical: select the first declaration/spec,
+				// then exclude its body and later declarations on the same line.
+				matched = true
 				for _, name := range names {
 					found = append(found, fs.PositionFor(name.Pos(), false))
 				}
+				return false
 			}
 		}
 		return true
