@@ -55,6 +55,7 @@ func Analyze(ctx context.Context, opts Options) (Result, error) {
 	if err != nil {
 		return Result{}, fmt.Errorf("analyze: %w", err)
 	}
-	// Directive parsing is deliberately not called until implemented.
+	directives, validation := parseDirectives(snapshot)
+	diagnostics = append(applySuppressions(diagnostics, directives), validation...)
 	return Result{Graph: graph, Diagnostics: diagnostics}, nil
 }

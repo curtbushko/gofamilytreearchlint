@@ -3,7 +3,7 @@
 Run `task test:e2e` from the repository root (also included by `task test`).
 `expectations.json` remains a provisional scenario registry, not a public output
 schema. Each case names its enforcing Story; `TestE2EScenarioOwnership` pins these
-assignments. Public CLI/output and diagnostic contracts remain unresolved.
+assignments. Public CLI/output contracts remain unresolved; FTA001–FTA011 IDs and suppression validation are accepted in FTA-20261203-062912.
 
 ## Active production stages
 
@@ -11,10 +11,12 @@ assignments. Public CLI/output and diagnostic contracts remain unresolved.
 through real source loading/extraction, ownership, graph construction and
 FTA001/002/003/006 checking. Story-06 incidental-value, incidental-pointer,
 binding, immediate-parent-interface and sibling-incidental-satisfaction cases
-also run the real FTA004/005 checks. Other unfinished cases still visibly skip.
-The tests intentionally compose stages in-process: default `Analyze` still stops
-at the unavailable FTA007 rule. Directive diagnostics, renderers and the released
-CLI remain unavailable; these results do not establish CLI exit behavior.
+also run the real FTA004/005 checks. Duplicate-name cases exercise real FTA007.
+Story-07 cases exercise the directive parser/filter on real rule results, checking
+FTA008–FTA011 Error diagnostics and preservation of every underlying hard diagnostic.
+Tests intentionally compose stages in-process: default `Analyze` still requires
+source-extraction integration. Renderers and the released CLI remain unavailable;
+these results do not establish CLI exit behavior.
 
 The shared corpus contains coexisting legal and illegal examples. Per-scenario
 assertions check every diagnostic in the relevant file; shared-protobuf checks
@@ -91,6 +93,9 @@ cleaned by testing. Generated protobuf fixtures are dependency-free stand-ins,
 not protobuf or gRPC conformance evidence.
 
 Ownership-stage tests remain active independently of dependency checking.
-Unknown/malformed/unused suppression diagnostics await the open diagnostic
-contract; duplicate-name warnings, CLI and final release/pilot conformance remain
-their owners' work. No scaffold result is release acceptance.
+Suppression tests cover canonical ID syntax, required explanation, declaration-local
+filtering, unused requests, test-variant deduplication and unsuppressible errors.
+A comment before a grouped declaration covers its direct names; a comment before
+an individual spec covers only that spec, never nested declarations in a body.
+CLI and final release/pilot conformance remain their owners' work. No scaffold
+result is release acceptance.

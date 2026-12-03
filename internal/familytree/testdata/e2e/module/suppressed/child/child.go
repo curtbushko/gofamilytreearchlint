@@ -3,7 +3,7 @@ package child
 //familytree:ignore FTA007 -- Separate contracts intentionally share this name.
 type Connection interface{ Connect() }
 
-//familytree:ignore UNKNOWN -- Unknown rule.
+//familytree:ignore FTA999 -- Unknown rule.
 type Unknown interface{ X() }
 
 //familytree:ignore FTA007
