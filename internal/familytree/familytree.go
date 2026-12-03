@@ -31,8 +31,8 @@ type Result struct {
 	Diagnostics []Diagnostic
 }
 
-// Analyze coordinates real stages and selects the concrete rule suite. Loading
-// currently fails explicitly, so no downstream stub is treated as successful work.
+// Analyze coordinates real stages and selects the concrete rule suite. The
+// remaining unavailable rules still fail explicitly, never yielding false success.
 //
 //nolint:staticcheck // SA4023: contracted skeleton stages always fail; retain the future pipeline error boundaries.
 func Analyze(ctx context.Context, opts Options) (Result, error) {
@@ -47,7 +47,7 @@ func Analyze(ctx context.Context, opts Options) (Result, error) {
 	if err != nil {
 		return Result{}, fmt.Errorf("analyze: %w", err)
 	}
-	graph, err := buildGraph(snapshot, tree)
+	graph, err := buildGraphContext(ctx, snapshot, tree)
 	if err != nil {
 		return Result{}, fmt.Errorf("analyze: %w", err)
 	}

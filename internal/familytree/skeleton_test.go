@@ -25,13 +25,6 @@ func TestUnsupportedOperations(t *testing.T) {
 		name string
 		run  func() error
 	}{
-		{"analyze", func() error {
-			result, err := Analyze(context.Background(), Options{})
-			if !reflect.DeepEqual(result, Result{}) {
-				t.Errorf("partial result: %#v", result)
-			}
-			return err
-		}},
 		{"diagnostics", func() error { return writeDiagnostics(io.Discard, "json", nil) }},
 		{"graph output", func() error { return writeGraph(io.Discard, Graph{}) }},
 	}
@@ -41,6 +34,16 @@ func TestUnsupportedOperations(t *testing.T) {
 				t.Fatalf("error = %v, want ErrNotImplemented", err)
 			}
 		})
+	}
+}
+
+// Analyze's loader has not yet been integrated with source.Extract. With all
+// rules implemented, missing facts must still fail closed rather than claiming
+// success from an unextracted snapshot. CLI/pipeline completion is a later owner.
+func TestAnalyzeRequiresSourceFacts(t *testing.T) {
+	result, err := Analyze(t.Context(), Options{})
+	if err == nil || !strings.Contains(err.Error(), "missing source definitions") || !reflect.DeepEqual(result, Result{}) {
+		t.Fatalf("unextracted analysis: error=%v, resources=%d, diagnostics=%d", err, len(result.Graph.Resources), len(result.Diagnostics))
 	}
 }
 

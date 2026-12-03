@@ -1,4 +1,4 @@
-# Real dependency fixtures and remaining scaffold
+# Real dependency/interface fixtures and remaining scaffold
 
 Run `task test:e2e` from the repository root (also included by `task test`).
 `expectations.json` remains a provisional scenario registry, not a public output
@@ -9,10 +9,12 @@ assignments. Public CLI/output and diagnostic contracts remain unresolved.
 
 `TestE2ERealAnalysisPending` now runs every Story-05 case, plus hard-suppression,
 through real source loading/extraction, ownership, graph construction and
-FTA001/002/003/006 checking. Other Stories' unfinished cases still visibly skip.
-The tests intentionally compose these stages in-process: default `Analyze`,
-interface checks, directive diagnostics and the released CLI are not completed
-by Story 05 and must not be advertised as successful analysis.
+FTA001/002/003/006 checking. Story-06 incidental-value, incidental-pointer,
+binding, immediate-parent-interface and sibling-incidental-satisfaction cases
+also run the real FTA004/005 checks. Other unfinished cases still visibly skip.
+The tests intentionally compose stages in-process: default `Analyze` still stops
+at the unavailable FTA007 rule. Directive diagnostics, renderers and the released
+CLI remain unavailable; these results do not establish CLI exit behavior.
 
 The shared corpus contains coexisting legal and illegal examples. Per-scenario
 assertions check every diagnostic in the relevant file; shared-protobuf checks
@@ -37,10 +39,30 @@ and unused-child legality are active real-fixture scenarios. Source tests retain
 application test variants but exclude the Go tool's synthetic test executable;
 ordinary generated application mains, even with .test import paths, remain loaded.
 
+## Interface checks
+
+`interfaces_test.go` checks independent value/pointer method sets, six positioned
+binding forms (declaration, assignment, argument, conversion, composite literal,
+return), and cancellation/recovery. It reruns the dependency rules on the enriched
+graph and verifies legal sibling satisfaction plus parent callback wiring.
+`interfaces_identity_test.go` uses real loaded fixtures for generated service
+interfaces, immediate-parent allowance, global interfaces, aliases preserving
+original definition ownership, embedding, external bindings and generic limits.
+
+FTA004 emits one error per forbidden concrete/interface pair; graph edges retain
+both satisfying method sets. FTA005 retains each explicit binding's caller/site,
+concrete origin and interface definition separately. Binding positions identify
+the converted expression, not the declaration's identifier used by the old script.
+Structural enumeration of uninstantiated generic types/interfaces is explicitly
+limited and recorded in `Graph.Limitations`; actual instantiated explicit bindings
+are checked with their Go types. This is not complete generic structural analysis.
+
 ## Reporting policy (internal and provisional)
 
 Graph edges preserve every source fact, including same-owner facts, imports,
-selectors, calls, bindings and unresolved dynamic calls. Resource aggregation is
+selectors, calls, bindings and unresolved dynamic calls. Satisfaction edges are
+separate from source dependencies and retain concrete identity and method-set
+kind. Binding edges retain caller identity and concrete origin independently. Resource aggregation is
 sorted by source owner, target owner and kind and retains each contributing edge.
 Symbols and edges are deterministically sorted independently of input ordering.
 No dynamic target is inferred; positioned source limitations remain inspectable.
@@ -70,5 +92,5 @@ not protobuf or gRPC conformance evidence.
 
 Ownership-stage tests remain active independently of dependency checking.
 Unknown/malformed/unused suppression diagnostics await the open diagnostic
-contract; interface, CLI and final release/pilot conformance remain their owners'
-work. No scaffold result is release acceptance.
+contract; duplicate-name warnings, CLI and final release/pilot conformance remain
+their owners' work. No scaffold result is release acceptance.

@@ -104,7 +104,7 @@ func isDependency(kind EdgeKind) (bool, error) {
 	switch kind {
 	case "call", "reference", "selector", "import":
 		return true, nil
-	case "binding":
+	case bindingEdge, satisfactionEdge:
 		return false, nil
 	default:
 		return false, fmt.Errorf("unsupported dependency kind %q", kind)
@@ -175,13 +175,6 @@ func defaultRules() []Rule {
 		DependencyRule{Code: ruleBranch}, SatisfactionRule{}, BindingRule{},
 		DependencyRule{Code: ruleGlobal}, DuplicateNameRule{},
 	}
-}
-
-func unavailableRule(ctx context.Context, code RuleID) error {
-	if err := ctx.Err(); err != nil {
-		return fmt.Errorf("check %s: %w", code, err)
-	}
-	return fmt.Errorf("check %s: %w", code, ErrNotImplemented)
 }
 
 func check(ctx context.Context, analysis Analysis, rules []Rule) ([]Diagnostic, error) {
