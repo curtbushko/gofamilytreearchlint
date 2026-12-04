@@ -136,7 +136,7 @@ func interfaceDiagnostic(tree ResourceTree, symbols map[SymbolID]Symbol, edge Ed
 		Source: edge.Source, Target: edge.Target, SourceOwner: caller.Owner, TargetOwner: to.Owner,
 		Concrete: edge.Concrete, ConcreteOwner: from.Owner, Dependency: edge.Kind, TreePath: path,
 		Reason: fmt.Sprintf("%s: concrete type %s satisfies non-immediate ancestor interface %s", edge.Kind, from.Name, to.Name),
-		Fix:    "Define the consumed interface in the immediate parent, or move shared contracts into repository-root pkg/."}, true, nil
+		Fix:    "Follow the current hierarchy: define the consumed interface in the immediate parent. Add intermediate operations and local contracts at intervening boundaries. Recheck affected edges, including satisfaction and binding. Only as a last resort, when ownership is wrong, consider moving or merging resources; repository-root pkg/ intentionally makes contracts global."}, true, nil
 }
 
 func forbiddenSatisfaction(tree ResourceTree, concrete, iface Symbol) ([]ResourceID, bool, error) {

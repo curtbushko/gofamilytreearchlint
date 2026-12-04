@@ -83,7 +83,7 @@ func (r DependencyRule) Check(ctx context.Context, analysis Analysis) ([]Diagnos
 		diagnostics = append(diagnostics, Diagnostic{Rule: r.Code, Severity: severityError, Position: edge.Position,
 			Source: edge.Source, Target: edge.Target, SourceOwner: from.Owner, TargetOwner: to.Owner,
 			Dependency: edge.Kind, TreePath: path, Reason: fmt.Sprintf("%s dependency from %s to %s violates the resource boundary", edge.Kind, from.Owner, to.Owner),
-			Fix: "Follow immediate child boundaries; compose branches in their parent or move shared contracts into repository-root pkg/."})
+			Fix: "Follow the current hierarchy and immediate child boundaries; compose branches in their parent. Add intermediate operations at each intervening boundary. Recheck affected edges. Only as a last resort, when ownership is wrong, consider moving or merging resources; repository-root pkg/ intentionally makes contracts global."})
 	}
 	return diagnostics, nil
 }

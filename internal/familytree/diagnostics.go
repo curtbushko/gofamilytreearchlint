@@ -20,7 +20,10 @@ type Severity string
 
 // Diagnostic retains actionable source evidence. JSON uses lower-camel field
 // names and preserves token.Position's Filename, Offset, Line and Column fields.
-// No field is omitted: empty endpoints can represent directive validation errors.
+// Suppression validation uses a physical directive identity as Source, the next
+// named graph declaration as Target (or the directive itself if none), and a
+// self-owner path. Dependency "suppression" is an association, not a runtime edge.
+// Concrete fields apply only to interface diagnostics. No field is omitted.
 type Diagnostic struct {
 	Rule        RuleID         `json:"rule"`
 	Severity    Severity       `json:"severity"`

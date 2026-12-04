@@ -197,9 +197,23 @@ func TestRenderRealRuleResults(t *testing.T) {
 	}
 	directives, validation := parseDirectives(analysis.Source)
 	diagnostics = append(applySuppressions(diagnostics, directives), validation...)
+	if err := contextualizeSuppressions(analysis, diagnostics); err != nil {
+		t.Fatal(err)
+	}
 	seen := make(map[RuleID]bool)
 	for _, d := range diagnostics {
 		seen[d.Rule] = true
+		if d.Rule >= ruleSkipped && d.Rule <= ruleGlobal {
+			steps := []string{"Follow the current hierarchy", "intermediate operations", "Recheck affected edges", "last resort", "ownership is wrong"}
+			previous := -1
+			for _, step := range steps {
+				index := strings.Index(d.Fix, step)
+				if index <= previous {
+					t.Errorf("%s fix omits or misorders %q: %s", d.Rule, step, d.Fix)
+				}
+				previous = index
+			}
+		}
 	}
 	for _, id := range []RuleID{ruleSkipped, ruleUpward, ruleBranch, ruleSatisfaction, ruleBinding, ruleGlobal, warningRule, ruleUnknown, ruleMalformed, ruleUnused, ruleForbidden} {
 		if !seen[id] {

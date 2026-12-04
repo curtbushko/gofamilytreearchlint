@@ -63,6 +63,9 @@ func Analyze(ctx context.Context, opts Options) (Result, error) {
 	}
 	directives, validation := parseDirectives(snapshot)
 	diagnostics = append(applySuppressions(diagnostics, directives), validation...)
+	if err := contextualizeSuppressions(Analysis{Source: snapshot, Tree: tree, Graph: graph}, diagnostics); err != nil {
+		return Result{}, fmt.Errorf("analyze: %w", err)
+	}
 	if err := ctx.Err(); err != nil {
 		return Result{}, fmt.Errorf("analyze: %w", err)
 	}
