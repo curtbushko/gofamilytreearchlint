@@ -23,12 +23,18 @@ task --dir "$scratch" install
 test -x "$GOBIN/$binary"
 GOBIN='' GOPATH="$scratch/workspace" task --dir "$scratch" install
 test -x "$scratch/workspace/bin/$binary"
+mkdir "$scratch/fixture"
+printf 'module example.test/install\n\ngo 1.26\n' > "$scratch/fixture/go.mod"
+printf 'package install\nfunc Run() {}\n' > "$scratch/fixture/install.go"
 for executable in "$built" "$GOBIN/$binary" "$scratch/workspace/bin/$binary"; do
-  if "$executable" > "$scratch/stdout" 2> "$scratch/stderr"; then
-    printf 'FAIL: skeleton command reported success: %s\n' "$executable" >&2
+  (cd "$scratch/fixture" && GOWORK=off "$executable") > "$scratch/stdout" 2> "$scratch/stderr"
+  test ! -s "$scratch/stdout"
+  test ! -s "$scratch/stderr"
+  if (cd "$scratch/fixture" && "$executable" unsupported) > "$scratch/stdout" 2> "$scratch/stderr"; then
+    printf 'FAIL: command accepted invalid arguments: %s\n' "$executable" >&2
     exit 1
   fi
   test ! -s "$scratch/stdout"
-  grep -F 'not implemented' "$scratch/stderr"
+  grep -F 'use --help' "$scratch/stderr"
 done
 printf 'build/install regression scenarios passed\n'

@@ -20,30 +20,25 @@ const (
 	warningCode    RuleID = "FTA007"
 )
 
-func TestUnsupportedOperations(t *testing.T) {
-	tests := []struct {
-		name string
-		run  func() error
-	}{
-		{"diagnostics", func() error { return writeDiagnostics(io.Discard, "json", nil) }},
-		{"graph output", func() error { return writeGraph(io.Discard, Graph{}) }},
+func TestAnalyzeExtractsSourceFacts(t *testing.T) {
+	root := t.TempDir()
+	writeOwnershipFiles(t, root, map[string]string{
+		cgoModuleFile:            "module example.com/pipeline\n\ngo 1.25\n",
+		duplicateAppFile:         "package app\nimport \"example.com/pipeline/app/child/leaf\"\nfunc Run(){leaf.Run()}\n",
+		"app/child/leaf/leaf.go": "package leaf\nfunc Run(){}\n",
+	})
+	result, err := Analyze(t.Context(), Options{Root: root})
+	if err != nil || len(result.Graph.Symbols) == 0 {
+		t.Fatalf("analysis: %v, %#v", err, result)
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if err := tt.run(); !errors.Is(err, ErrNotImplemented) {
-				t.Fatalf("error = %v, want ErrNotImplemented", err)
-			}
-		})
+	found := false
+	for _, d := range result.Diagnostics {
+		if d.Rule == ruleSkipped {
+			found = true
+		}
 	}
-}
-
-// Analyze's loader has not yet been integrated with source.Extract. With all
-// rules implemented, missing facts must still fail closed rather than claiming
-// success from an unextracted snapshot. CLI/pipeline completion is a later owner.
-func TestAnalyzeRequiresSourceFacts(t *testing.T) {
-	result, err := Analyze(t.Context(), Options{})
-	if err == nil || !strings.Contains(err.Error(), "missing source definitions") || !reflect.DeepEqual(result, Result{}) {
-		t.Fatalf("unextracted analysis: error=%v, resources=%d, diagnostics=%d", err, len(result.Graph.Resources), len(result.Diagnostics))
+	if !found {
+		t.Fatalf("missing skipped-generation error: %v", result.Diagnostics)
 	}
 }
 
@@ -83,28 +78,15 @@ func TestCancellation(t *testing.T) {
 	}
 }
 
-func TestRunUnavailable(t *testing.T) {
-	for _, args := range [][]string{nil, {"lint", "--root", "."}, {"graph"}} {
+func TestRunInvalidArguments(t *testing.T) {
+	for _, args := range [][]string{{"unsupported"}, {"lint", "--root", "."}, {"graph", "extra"}} {
 		var stdout, stderr bytes.Buffer
 		if code := Run(context.Background(), args, &stdout, &stderr); code == 0 {
 			t.Fatal("unsupported runner returned success")
 		}
-		if stdout.Len() != 0 || !strings.Contains(stderr.String(), "not implemented") {
+		if stdout.Len() != 0 || stderr.Len() == 0 {
 			t.Fatalf("stdout=%q stderr=%q", stdout.String(), stderr.String())
 		}
-	}
-}
-
-func TestOutputStubsDoNotWrite(t *testing.T) {
-	var buf bytes.Buffer
-	if err := writeDiagnostics(&buf, "text", []Diagnostic{{Reason: "do not encode"}}); !errors.Is(err, ErrNotImplemented) {
-		t.Fatal(err)
-	}
-	if err := writeGraph(&buf, Graph{Symbols: []Symbol{{Name: "do not encode"}}}); !errors.Is(err, ErrNotImplemented) {
-		t.Fatal(err)
-	}
-	if buf.Len() != 0 {
-		t.Fatalf("stub published output: %q", buf.String())
 	}
 }
 
@@ -203,7 +185,7 @@ func (w failingWriter) Write([]byte) (int, error) { *w.calls++; return 0, io.Err
 
 func TestRunFailureAndCancellation(t *testing.T) {
 	calls := 0
-	if code := Run(context.Background(), nil, io.Discard, failingWriter{calls: &calls}); code == 0 || calls != 1 {
+	if code := Run(context.Background(), []string{"--bad"}, io.Discard, failingWriter{calls: &calls}); code == 0 || calls == 0 {
 		t.Fatalf("write failure returned %d; writes=%d", code, calls)
 	}
 	if code := Run(context.Background(), nil, nil, nil); code == 0 {
@@ -217,7 +199,7 @@ func TestRunFailureAndCancellation(t *testing.T) {
 	}
 	// No retained cancellation or process-global state poisons a subsequent call.
 	stderr.Reset()
-	if code := Run(context.Background(), nil, io.Discard, &stderr); code == 0 || !strings.Contains(stderr.String(), "not implemented") {
+	if code := Run(context.Background(), []string{helpArgument}, io.Discard, &stderr); code != 0 || !strings.Contains(stderr.String(), "Usage:") {
 		t.Fatalf("subsequent Run = %d, %q", code, stderr.String())
 	}
 }

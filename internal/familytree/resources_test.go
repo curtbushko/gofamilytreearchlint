@@ -186,6 +186,35 @@ func TestCanonicalOwnership(t *testing.T) {
 	}
 }
 
+func TestCommandRootOverlapValidation(t *testing.T) {
+	root := t.TempDir()
+	const commandDir = "cmd"
+	for _, dir := range []string{"cmd/app/child", depChild} {
+		if err := os.MkdirAll(filepath.Join(root, dir), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct {
+		name                string
+		roots               []string
+		discovered, allowed bool
+	}{
+		{"discovered commands", []string{commandDir, ownershipCommand}, true, true},
+		{"reverse commands", []string{ownershipCommand, commandDir}, true, true},
+		{"explicit commands", []string{commandDir, ownershipCommand}, false, false},
+		{"arbitrary discovered overlap", []string{ownershipApp, depChild}, true, false},
+		{"command descendant", []string{ownershipCommand, "cmd/app/child"}, true, false},
+		{"duplicate command", []string{commandDir, commandDir}, true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := newOwnershipLayout(Options{Root: root, Classification: ClassificationPolicy{GovernedRoots: tc.roots}, discovered: tc.discovered})
+			if (err == nil) != tc.allowed {
+				t.Fatalf("allowed=%v, error=%v", tc.allowed, err)
+			}
+		})
+	}
+}
+
 func TestOwnershipFailureIsAtomic(t *testing.T) {
 	root := t.TempDir()
 	good := ownershipPackage(t, root, "good", "app/g.go")
