@@ -111,13 +111,13 @@ func OtherRun() {}
 			if err := os.WriteFile(filepath.Join(dir, libraryFile), []byte(text), 0600); err != nil {
 				t.Fatal(err)
 			}
-			out, report, status := invoke(t, binary, dir, lintOperation, "--format=json")
+			validationOut, validationReport, validationStatus := invoke(t, binary, dir, lintOperation, "--format=json")
 			var diagnostics []struct{ Rule string }
-			if err := json.Unmarshal([]byte(out), &diagnostics); err != nil {
-				t.Fatalf("diagnostics: %v: %s %s", err, out, report)
+			if err := json.Unmarshal([]byte(validationOut), &diagnostics); err != nil {
+				t.Fatalf("diagnostics: %v: %s %s", err, validationOut, validationReport)
 			}
-			if status != 1 || report != "" || len(diagnostics) != 1 || diagnostics[0].Rule != want {
-				t.Fatalf("local validation %s: %d %s %s", want, status, out, report)
+			if validationStatus != 1 || validationReport != "" || len(diagnostics) != 1 || diagnostics[0].Rule != want {
+				t.Fatalf("local validation %s: %d %s %s", want, validationStatus, validationOut, validationReport)
 			}
 		})
 	}
