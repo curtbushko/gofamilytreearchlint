@@ -171,10 +171,12 @@ func (l ownershipLayout) validateOverlap(dir string, discovered bool) error {
 		if !within(other, dir) && !within(dir, other) {
 			continue
 		}
-		// Only automatic module-library discovery may carve out cmd entry
-		// points. Explicit arbitrary overlapping roots stay invalid.
+		// Automatic discovery may carve command entry points out of a
+		// module library or a command directly in cmd/. Each stays a separate
+		// root; explicit arbitrary overlapping roots remain invalid.
 		commandBoundary := (other == l.repository && conventionalCommand(l.repository, dir)) ||
-			(dir == l.repository && conventionalCommand(l.repository, other))
+			(dir == l.repository && conventionalCommand(l.repository, other)) ||
+			(conventionalCommand(l.repository, other) && conventionalCommand(l.repository, dir) && other != dir)
 		if !discovered || !commandBoundary {
 			return fmt.Errorf("overlapping governed roots %q and %q", dir, other)
 		}

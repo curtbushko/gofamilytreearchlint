@@ -13,7 +13,10 @@ import (
 	"time"
 )
 
-const graphOperation = "graph"
+const (
+	graphOperation  = "graph"
+	commandMainFile = "cmd/app/main.go"
+)
 
 func buildBinary(t *testing.T) string {
 	t.Helper()
@@ -60,7 +63,7 @@ func invoke(t *testing.T, binary, dir string, args ...string) (string, string, i
 func TestRepositoryCommands(t *testing.T) {
 	binary := buildBinary(t)
 	good := map[string]string{
-		"cmd/app/main.go":                  "package main\nimport \"example.test/app/internal/platform\"\nfunc main(){platform.Run()}\n",
+		commandMainFile:                    "package main\nimport \"example.test/app/internal/platform\"\nfunc main(){platform.Run()}\n",
 		"cmd/other/main.go":                "package main\nfunc main(){}\n",
 		"internal/platform/platform.go":    "package platform\nimport \"example.test/app/internal/platform/child\"\nfunc Run(){child.Run()}\n",
 		"internal/platform/child/child.go": "package child\nimport \"example.test/app/pkg/shared\"\nfunc Run(){shared.Run()}\n",
@@ -94,14 +97,14 @@ func TestRepositoryCommands(t *testing.T) {
 		}
 	}
 	// A root entry point may call Platform, but never Platform's descendant.
-	good["cmd/app/main.go"] = "package main\nimport \"example.test/app/internal/platform/child\"\nfunc main(){child.Run()}\n"
+	good[commandMainFile] = "package main\nimport \"example.test/app/internal/platform/child\"\nfunc main(){child.Run()}\n"
 	bad := module(t, good)
 	out, report, code := invoke(t, binary, bad, lintOperation, "--format=json")
 	if code == 0 || report != "" || !strings.Contains(out, "FTA003") {
 		t.Fatalf("cross-root descendant accepted: %d %s %s", code, out, report)
 	}
 	// Descendants cannot inherit root-to-root privilege.
-	good["cmd/app/main.go"] = "package main\nfunc main(){}\n"
+	good[commandMainFile] = "package main\nfunc main(){}\n"
 	good["internal/platform/child/child.go"] = "package child\nimport \"example.test/app/internal/other\"\nfunc Run(){other.Run()}\n"
 	good["internal/other/other.go"] = "package other\nfunc Run(){}\n"
 	out, report, code = invoke(t, binary, module(t, good), lintOperation)
@@ -109,9 +112,60 @@ func TestRepositoryCommands(t *testing.T) {
 		t.Fatalf("descendant privilege: %d %s %s", code, out, report)
 	}
 }
+func TestNestedCommandRoots(t *testing.T) {
+	binary := buildBinary(t)
+	mainSource := "package main\nimport \"example.test/app/internal/platform\"\nfunc main(){platform.Run()}\n"
+	files := map[string]string{
+		"cmd/main.go":                   mainSource,
+		commandMainFile:                 mainSource,
+		"cmd/helper/helper.go":          "package helper\nfunc Run(){}\n",
+		"cmd/app/child/child.go":        "package child\nfunc Run(){}\n",
+		"internal/platform/platform.go": "package platform\nfunc Run(){}\n",
+	}
+	dir := module(t, files)
+	if out, report, code := invoke(t, binary, dir); code != 0 || report != "" {
+		t.Fatalf("nested commands: %d %s %s", code, out, report)
+	}
+	out, report, code := invoke(t, binary, dir, graphOperation)
+	if code != 0 || report != "" {
+		t.Fatalf("graph: %d %s %s", code, out, report)
+	}
+	var graph struct{ Resources []struct{ ID, Parent string } }
+	if err := json.Unmarshal([]byte(out), &graph); err != nil {
+		t.Fatal(err)
+	}
+	roots := map[string]bool{}
+	for _, r := range graph.Resources {
+		if r.Parent == "" {
+			roots[r.ID] = true
+		}
+	}
+	for _, root := range []string{"cmd", "cmd/app", "internal/platform"} {
+		if !roots[root] {
+			t.Fatalf("missing independent root %s: %s", root, out)
+		}
+	}
+	for name, replacement := range map[string]string{
+		commandMainFile:          "package main\nimport \"example.test/app/cmd/helper\"\nfunc main(){helper.Run()}\n",
+		"cmd/main.go":            "package main\nimport \"example.test/app/cmd/app/child\"\nfunc main(){child.Run()}\n",
+		"cmd/helper/helper.go":   "package helper\nimport \"example.test/app/internal/platform\"\nfunc Run(){platform.Run()}\n",
+		"cmd/app/child/child.go": "package child\nimport \"example.test/app/internal/platform\"\nfunc Run(){platform.Run()}\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			original := files[name]
+			files[name] = replacement
+			out, report, code := invoke(t, binary, module(t, files), lintOperation, "--format=json")
+			files[name] = original
+			if code == 0 || report != "" || !strings.Contains(out, "FTA003") {
+				t.Fatalf("descendant boundary lost: %d %s %s", code, out, report)
+			}
+		})
+	}
+}
+
 func TestLibraryAndFailures(t *testing.T) {
 	binary := buildBinary(t)
-	dir := module(t, map[string]string{"library.go": "package library\nfunc Run(){}\n", "cmd/app/main.go": "package main\nimport lib \"example.test/app\"\nfunc main(){lib.Run()}\n"})
+	dir := module(t, map[string]string{"library.go": "package library\nfunc Run(){}\n", commandMainFile: "package main\nimport lib \"example.test/app\"\nfunc main(){lib.Run()}\n"})
 	if out, report, code := invoke(t, binary, dir); code != 0 {
 		t.Fatalf("library: %d %s %s", code, out, report)
 	}
@@ -133,16 +187,23 @@ func TestLibraryAndFailures(t *testing.T) {
 func TestCommandCancellation(t *testing.T) {
 	binary := buildBinary(t)
 	// A local go shim makes the loader block predictably, rather than racing a fast load.
-	shim := t.TempDir()
+	shim := filepath.Join(t.TempDir(), "shim with space's")
+	if err := os.Mkdir(shim, 0700); err != nil {
+		t.Fatal(err)
+	}
 	marker := filepath.Join(shim, "started")
-	script := "#!/bin/sh\nif [ \"$1\" = version ]; then exec " + filepath.Join(filepath.Dir(mustGo(t)), "go") + " \"$@\"; fi\ntouch '" + marker + "'\nexec sleep 30\n"
+	realGo := filepath.Join(shim, "real go's")
+	if err := os.Symlink(mustGo(t), realGo); err != nil {
+		t.Fatal(err)
+	}
+	const script = "#!/bin/sh\nif [ \"$1\" = version ]; then exec \"$FTA_TEST_GO\" \"$@\"; fi\ntouch \"$FTA_TEST_MARKER\"\nexec sleep 30\n"
 	if err := os.WriteFile(filepath.Join(shim, "go"), []byte(script), 0700); err != nil {
 		t.Fatal(err)
 	}
 	dir := module(t, map[string]string{"a.go": "package app\n"})
 	cmd := exec.CommandContext(t.Context(), binary, lintOperation)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "PATH="+shim+":"+os.Getenv("PATH"), "GOWORK=off")
+	cmd.Env = append(os.Environ(), "PATH="+shim+":"+os.Getenv("PATH"), "GOWORK=off", "FTA_TEST_GO="+realGo, "FTA_TEST_MARKER="+marker)
 	var out, report bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &report
