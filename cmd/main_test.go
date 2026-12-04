@@ -16,6 +16,8 @@ import (
 const (
 	graphOperation  = "graph"
 	commandMainFile = "cmd/app/main.go"
+	brokenFile      = "broken.go"
+	childSource     = "package child\nfunc Run(){}\n"
 )
 
 func buildBinary(t *testing.T) string {
@@ -119,7 +121,7 @@ func TestNestedCommandRoots(t *testing.T) {
 		"cmd/main.go":                   mainSource,
 		commandMainFile:                 mainSource,
 		"cmd/helper/helper.go":          "package helper\nfunc Run(){}\n",
-		"cmd/app/child/child.go":        "package child\nfunc Run(){}\n",
+		"cmd/app/child/child.go":        childSource,
 		"internal/platform/platform.go": "package platform\nfunc Run(){}\n",
 	}
 	dir := module(t, files)
@@ -175,7 +177,7 @@ func TestLibraryAndFailures(t *testing.T) {
 			t.Fatalf("invalid args %v: %d %q %q", args, code, out, report)
 		}
 	}
-	broken := module(t, map[string]string{"broken.go": "package broken\nfunc Broken(\n"})
+	broken := module(t, map[string]string{brokenFile: "package broken\nfunc Broken(\n"})
 	out, report, code := invoke(t, binary, broken, graphOperation)
 	if code == 0 || out != "" || report == "" {
 		t.Fatalf("load failure: %d %q %q", code, out, report)

@@ -40,7 +40,10 @@ func parseInvocation(args []string, stderr io.Writer) (invocation, error) {
 		args = args[1:]
 	}
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
-	flags.SetOutput(stderr)
+	// FlagSet prints parse errors verbatim, including user-controlled terminal
+	// escapes. Run reports its returned error through the quoted error path;
+	// our Usage callback writes only the static help text to stderr.
+	flags.SetOutput(io.Discard)
 	format := flags.String("format", textFormat, "lint output: text or json")
 	tags := flags.String("tags", "", "comma-separated Go build tags")
 	goos := flags.String("goos", "", "target operating system")
