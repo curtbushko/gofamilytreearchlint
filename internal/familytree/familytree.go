@@ -61,7 +61,16 @@ func Analyze(ctx context.Context, opts Options) (Result, error) {
 	if err != nil {
 		return Result{}, fmt.Errorf("analyze: %w", err)
 	}
-	directives, validation := parseDirectives(snapshot)
+	// External syntax remains graph evidence, but its comments do not govern
+	// repository diagnostics. Use disk/provenance classification, not import
+	// spelling or missing syntax ownership, to select directive sources.
+	var directiveSource source.Snapshot
+	for _, pkg := range snapshot.Packages {
+		if tree.PackageClasses[pkg.ID] != ExternalPackage {
+			directiveSource.Packages = append(directiveSource.Packages, pkg)
+		}
+	}
+	directives, validation := parseDirectives(directiveSource)
 	diagnostics = append(applySuppressions(diagnostics, directives), validation...)
 	if err := contextualizeSuppressions(Analysis{Source: snapshot, Tree: tree, Graph: graph}, diagnostics); err != nil {
 		return Result{}, fmt.Errorf("analyze: %w", err)
