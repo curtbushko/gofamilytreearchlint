@@ -1,0 +1,21 @@
+# Explicit known-stopped recovery after Story acceptance repaired ST-KITE.
+# Its new accepted source c344c14 supersedes the already-instantiated ST-LYNX
+# input 4c2d0a4. Do not rewind the shared checkout or reuse stale review evidence.
+# ST-KITE is Done on this current source; deliver ST-LYNX and recheck the full Story.
+# The prior Director and all descendants exited; its claim was explicitly released.
+runID: FTA-STORY-08-current-source-delivery
+template: {id: runtime-dispatch, version: 1}
+inputs:
+  story: FTA-STORY-08
+  targetNode: gamingrig
+  subtasks: [ST-LYNX]
+  sourceRevision:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-08
+    commit: c344c14ec04a92abe7c80b9452edd1294b858ac3
+  integrationTarget:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-08
+    branch: fta/story-08
+  repairBudget: {maxCycles: 2}
+bindings:
+  director:
+    - template: {id: director, version: 1}
