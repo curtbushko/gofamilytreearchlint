@@ -14,13 +14,16 @@ import (
 	"github.com/curtbushko/gofamilytreearchlint/internal/familytree/source"
 )
 
-const suppressionEvidenceFile = "app/child/child.go"
+const (
+	suppressionEvidenceFile     = "app/child/child.go"
+	suppressionEvidenceTestFile = "app/child/child_test.go"
+)
 
 func TestSuppressionEvidenceMissingContext(t *testing.T) {
 	root := t.TempDir()
 	writeOwnershipFiles(t, root, map[string]string{
-		"go.mod":     "module example.com/missing\n\ngo 1.25\n",
-		"app/app.go": "package app\n//familytree:ignore FTA999 -- unknown\ntype Contract interface{}\n",
+		cgoModuleFile:    "module example.com/missing\n\ngo 1.25\n",
+		duplicateAppFile: "package app\n//familytree:ignore FTA999 -- unknown\ntype Contract interface{}\n",
 	})
 	analysis := dependencyAnalysis(t, root, []string{ownershipApp}, false, nil)
 	_, validation := parseDirectives(analysis.Source)
@@ -55,9 +58,9 @@ func TestSuppressionEvidenceMissingContext(t *testing.T) {
 func TestSuppressionDiagnosticEvidence(t *testing.T) {
 	root := t.TempDir()
 	writeOwnershipFiles(t, root, map[string]string{
-		"go.mod":                  "module example.com/evidence\n\ngo 1.25\n",
-		"app/app.go":              "package app\ntype Contract interface { Parent() }\n",
-		"app/child/child_test.go": "package child\n",
+		cgoModuleFile:               "module example.com/evidence\n\ngo 1.25\n",
+		duplicateAppFile:            "package app\ntype Contract interface { Parent() }\n",
+		suppressionEvidenceTestFile: "package child\n",
 		suppressionEvidenceFile: `package child
 //line spoof.go:900
 //familytree:ignore FTA999 -- unknown
