@@ -1,17 +1,15 @@
 key: FTA-STORY-09
 issuetype: Story
 parent: FTA
-summary: Self-hosted CI conformance and pilot
+summary: Self-hosted CI conformance and representative example
 description: |
-  ## Final delivery handoff
+  ## Accepted representative constructed example
 
-  Stories 01–08 are integrated in main. The user explicitly authorized continuing the remaining Stories. Include the tested cancellation repair d5edf0c in the reviewed baseline: cmd/main_test.go now uses single-owner Wait, bounded cleanup and interrupt-resistant coverage. It passed task check plus repeated/race cancellation probes; these operator observations do not replace this Story's independent source-bound reviews.
+  FTA-20261204-225544 records the human's explicit permission to make an example codebase or use an Internet program that breaks all rules, after requesting cmd/internal/pkg complexity. Implement a deliberately constructed, clearly labelled example rather than waiting for a separately agreed real-project pilot. This replaces the earlier real-pilot prerequisite for S09-AC4; do not ask again to select timber-git or hey. Preserve every existing Story/Sub-task/criterion ID and all other requirements.
 
-  Deliver all remaining real conformance and independent self-architecture/CI gates. Keep the existing root Task entry points and test/generated/global ownership policies; no skip/allowlist/filter may hide an architectural failure. The accepted design and decision register provide the explicit architecture rules; the historically missing linked document is not permission to invent extra rules or claim it was restored.
+  Build a coherent small Go application with cmd composition, real nested internal parents/children/grandchildren and sibling boundaries, multiple roots and global pkg use. Include compile-valid intentionally violating cases for FTA001–FTA007 and FTA008–FTA011 suppression validation, plus legal controls and corrected hierarchy-preserving examples. Use genuine analyzer and built-binary checks; assert IDs, severities, positions, source/target ownership and relevant paths. Import cycles, syntax/type errors or arbitrary nonzero exits do not prove architecture-rule detection. Document a per-rule source/scenario map and show fixes that route through the current hierarchy instead of moving everything to pkg. Do not claim synthetic examples are an external real-world pilot. No edits/runs of unrelated applications are needed.
 
-  S09-AC4 explicitly requires an agreed real pilot. The local timber-git/main repository is a small candidate (23 Go files), not yet human-selected: do not claim agreement, modify that repository, execute its application/tests/hooks or relabel fixtures as a real project. Continue CI/conformance while the operator resolves pilot selection. Once selected, analyze read-only, avoid credential-bearing output and external actions, record real revision/build/scenario evidence and limitations.
-
-  Final acceptance output must use one text STRING per criterion's evidence (YAML block scalar is fine), not a list; ENGINE.md documents this required shape. Story 08 previously blocked solely on a list/string mismatch despite substantive scenario evidence. Do not reuse stale reviews after source changes or rewind a repaired checkout to a prior child input. Report exact blockers rather than silently stopping.
+  ST-MOSS retains CI/self-lint/maintenance ownership; ST-TERN owns the representative example, conformance activation and concise walkthrough. Existing cancellation repair d5edf0c remains in the baseline and needs independent consideration with the full tests. The accepted design and decision register supply the explicit architecture rules; do not invent extra rules from the missing historical link. Final acceptance evidence for each criterion must be a text STRING, not a list (see ENGINE.md).
 
   ## Accepted normal Go repository invocation
 
@@ -58,7 +56,7 @@ description: |
   | Key | Owns / input → output | Acceptance and TDD evidence | Extra reviewers |
   |---|---|---|---|
   | ST-MOSS | `Taskfile.yml`, CI/pre-commit integration, README, toolchain consistency; ST-LYNX real binary → independent CI/self-lint gates | RED bypass/stale-binary/invalid-tree checks → gate integration → refactor; S09-AC2/3, never weaken ordinary lint checks | `repo-maintenance-reviewer`, `usability-reviewer`; Bash/Nix code/test reviewers if those languages change |
-  | ST-TERN | E2E registry/fixtures and concise pilot example documentation; real stages/output + agreed pilot + restored/confirmed architecture input → conformance and pilot findings | RED for missing/wrong real diagnostics → remaining integrated fixtures/fixes owned here → refactor; S09-AC1/4. Fixes to another owner's implementation are handed back, not smuggled into a test-only Sub-task | `architecture-reviewer`, `usability-reviewer` |
+  | ST-TERN | E2E registry/fixtures and concise pilot example documentation; real stages/output + accepted constructed-example alternative → conformance and representative example findings | RED for missing/wrong real diagnostics → remaining integrated fixtures/fixes owned here → refactor; S09-AC1/4. Fixes to another owner's implementation are handed back, not smuggled into a test-only Sub-task | `architecture-reviewer`, `usability-reviewer` |
 
   Each proposed Sub-task includes its own implementation, tests, RED/GREEN/refactor cycle,
   candidate gates and independent review. Sub-task keys and acceptance references are preserved.
@@ -144,7 +142,10 @@ acceptanceCriteria:
     Go tooling. Documentation covers setup, classification, per-build invocation, JSON graph use, warning directives,
     analysis limits and failure recovery. Required gates cannot pass using a stale binary.
 - id: S09-AC4
-  description: A small agreed real Go pilot is analyzed. Source/scenario evidence shows diagnostics recommend routing
-    through the current tree rather than broad relocation. If no suitable pilot/access is available, this criterion
-    remains unverified; synthetic fixtures are not relabeled a real pilot.
+  description: A clearly labelled constructed example (accepted FTA-20261204-225544), or an agreed real Go pilot,
+    exercises realistic cmd/internal/pkg complexity. Deliver compile-valid violating and legal/corrected cases with
+    genuine analyzer/binary evidence for all FTA001–FTA007 rules and FTA008–FTA011 suppression validation. Assert
+    exact diagnostics and relevant positions/owners/paths; document a per-rule scenario/source map and hierarchy-preserving
+    repairs. Do not relabel synthetic code as an external real-world pilot or use Go compiler failures as architecture
+    evidence.
 issuelinks: []
