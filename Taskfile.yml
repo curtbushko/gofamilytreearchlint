@@ -145,6 +145,7 @@ tasks:
       - go test -tags=integration ./...
       - bash "{{.ROOT_DIR}}/tests/fmt-check.sh"
       - bash "{{.ROOT_DIR}}/tests/check.sh"
+      - bash "{{.ROOT_DIR}}/tests/runtime.sh"
       - bash "{{.ROOT_DIR}}/tests/build-install.sh"
       - bash "{{.ROOT_DIR}}/tests/architecture.sh"
       - bash "{{.ROOT_DIR}}/tests/hooks.sh"

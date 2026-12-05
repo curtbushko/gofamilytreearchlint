@@ -91,16 +91,19 @@ errors without filters, allowlists or suppressions. It never trusts an installed
 or previously built executable; graph export is not substituted for lint.
 
 CI (`.github/workflows/check.yml`) runs `task check` on pushes and pull requests
-with Go selected from `go.mod` and pinned verification tools. Both optional local
+with Go selected from `go.mod` and pinned verification tools. A separate
+`architecture` job runs `task lint:architecture` even if ordinary lint/tests fail;
+architecture remains required inside `task check` too. Both optional local
 hook mechanisms run the same aggregate: enable the native hook with
 `git config core.hooksPath .githooks`, or use `pre-commit install` with
 `.pre-commit-config.yaml` (choose one). The pre-commit hook runs even for non-Go
 changes. Hooks are convenience checks, not a substitute for required CI; configure
-the `check` job as a required branch check in your hosting settings.
+the `check` and `architecture` jobs as required branch checks in your hosting settings.
 
 Integration includes real Task wiring, ordinary/architecture failure propagation,
 clean → invalid → repaired trees despite a stale success executable on PATH,
-test/generated boundary failures, hook wiring, formatting failures and remote-free
+test/generated boundary failures, hook/independent-CI wiring, uncached runtime
+command execution and failure propagation, formatting failures and remote-free
 build/install scenarios. CLI tests build and
 execute the actual binary against temporary Go modules, including failure,
 suppression, build selection and cancellation cases. Some broader E2E catalogue

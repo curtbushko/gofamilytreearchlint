@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Both supported local hook entry points must invoke the full check aggregate.
 set -euo pipefail
-for tool in dirname mktemp chmod cmp grep mkdir mv bash; do
+for tool in dirname mktemp chmod cmp grep awk mkdir mv bash; do
   command -v "$tool" >/dev/null
 done
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -23,6 +23,14 @@ test "$(grep -c 'entry: task check' "$root/.pre-commit-config.yaml")" -eq 1
 grep -q 'pass_filenames: false' "$root/.pre-commit-config.yaml"
 grep -q 'always_run: true' "$root/.pre-commit-config.yaml"
 test "$(grep -c 'run: task check' "$root/.github/workflows/check.yml")" -eq 1
+# Architecture must also run independently when an ordinary gate fails first.
+awk '/^  architecture:$/ { copying=1 } copying && /^  [^ ]/ && !/^  architecture:$/ { exit } copying { print }' "$root/.github/workflows/check.yml" >"$scratch/architecture-job"
+grep -q 'run: task lint:architecture' "$scratch/architecture-job"
+grep -q 'go-version-file: go.mod' "$scratch/architecture-job"
+if grep -Eq '^[[:space:]]*(needs:|if:|continue-on-error:)' "$scratch/architecture-job"; then
+  printf 'FAIL: independent architecture job is conditional or permits failure\n' >&2
+  exit 1
+fi
 # Both configurations must be available without entering the mutating Nix hook.
 test -s "$root/.golangci.yml"
 test -s "$root/.go-ai-lint.yml"
