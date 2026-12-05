@@ -41,8 +41,9 @@ tasks:
       - GOOS={{.OS}} GOARCH={{.ARCH}} go build -o "{{.ROOT_DIR}}/bin/{{.OS}}-{{.ARCH}}/{{.BINARY}}{{.EXE}}" ./cmd
 
   run:
-    desc: Run the binary
+    desc: Build and run the current source
     cmds:
+      - task: build
       - '"{{.ROOT_DIR}}/bin/{{.OS}}-{{.ARCH}}/{{.BINARY}}{{.EXE}}"'
 
   clean:
@@ -63,6 +64,12 @@ tasks:
       - task: lint:vet
       - task: lint:golangci
       - task: lint:ai
+      - task: lint:architecture
+
+  lint:architecture:
+    desc: Check all selected Go source and tests against resource ownership (fresh source)
+    cmds:
+      - go run ./cmd lint
 
   lint:vet:
     desc: Run go vet
@@ -133,6 +140,8 @@ tasks:
       - bash "{{.ROOT_DIR}}/tests/fmt-check.sh"
       - bash "{{.ROOT_DIR}}/tests/check.sh"
       - bash "{{.ROOT_DIR}}/tests/build-install.sh"
+      - bash "{{.ROOT_DIR}}/tests/architecture.sh"
+      - bash "{{.ROOT_DIR}}/tests/hooks.sh"
 
   tidy:
     desc: Run go mod tidy
