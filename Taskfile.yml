@@ -41,8 +41,9 @@ tasks:
       - GOOS={{.OS}} GOARCH={{.ARCH}} go build -o "{{.ROOT_DIR}}/bin/{{.OS}}-{{.ARCH}}/{{.BINARY}}{{.EXE}}" ./cmd
 
   run:
-    desc: Run the binary
+    desc: Build and run the current source
     cmds:
+      - task: build
       - '"{{.ROOT_DIR}}/bin/{{.OS}}-{{.ARCH}}/{{.BINARY}}{{.EXE}}"'
 
   clean:
@@ -63,6 +64,12 @@ tasks:
       - task: lint:vet
       - task: lint:golangci
       - task: lint:ai
+      - task: lint:architecture
+
+  lint:architecture:
+    desc: Check all selected Go source and tests against resource ownership (fresh source)
+    cmds:
+      - go run ./cmd lint
 
   lint:vet:
     desc: Run go vet
@@ -99,9 +106,15 @@ tasks:
       - task: test:unit
       - task: test:race
       - task: test:e2e
+      - task: test:runtime
+
+  test:runtime:
+    desc: Run uncached real-binary CLI, failure/recovery and cancellation tests
+    cmds:
+      - go test -count=1 -v ./cmd
 
   test:e2e:
-    desc: Run fixture scaffold, deliberate faults, pending catalogue and process smoke tests (not release conformance)
+    desc: Run activated fixture conformance, real diagnostic faults and constructed application CLI checks
     cmds:
       - go test -count=1 -v ./internal/familytree -run '^TestE2E'
 
@@ -132,7 +145,10 @@ tasks:
       - go test -tags=integration ./...
       - bash "{{.ROOT_DIR}}/tests/fmt-check.sh"
       - bash "{{.ROOT_DIR}}/tests/check.sh"
+      - bash "{{.ROOT_DIR}}/tests/runtime.sh"
       - bash "{{.ROOT_DIR}}/tests/build-install.sh"
+      - bash "{{.ROOT_DIR}}/tests/architecture.sh"
+      - bash "{{.ROOT_DIR}}/tests/hooks.sh"
 
   tidy:
     desc: Run go mod tidy

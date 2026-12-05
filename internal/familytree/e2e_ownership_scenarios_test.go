@@ -133,8 +133,62 @@ func TestE2ERelocationIntoGlobalPkg(t *testing.T) {
 				if _, exists := tree.PackageClasses["example.com/relocate/app/feature"]; exists {
 					t.Error("stale governed package after reload")
 				}
+				assertRelocatedGlobalConsumers(t, root, opts)
 			}
 		})
+	}
+}
+
+// Exercise the moved implementation through production analysis, not just disk
+// classification. Both sibling descendants must observe and legally use it.
+func assertRelocatedGlobalConsumers(t *testing.T, root string, opts Options) {
+	t.Helper()
+	writeOwnershipFiles(t, root, map[string]string{
+		"app/left/code.go":  "package left\nimport \"example.com/relocate/pkg/feature\"\nfunc Use() { feature.Relocated(); _ = feature.Relocated }\n",
+		"app/right/code.go": "package right\nimport \"example.com/relocate/pkg/feature\"\nfunc Use() { feature.Relocated(); _ = feature.Relocated }\n",
+	})
+	opts.Build.Env = []string{fixtureGoWorkOff}
+	result, err := Analyze(t.Context(), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Diagnostics) != 0 {
+		t.Fatalf("legal imports/references after relocation rejected: %+v", result.Diagnostics)
+	}
+	symbols := make(map[SymbolID]Symbol)
+	for _, symbol := range result.Graph.Symbols {
+		symbols[symbol.ID] = symbol
+	}
+	for _, branch := range []ResourceID{"app/left", "app/right"} {
+		observed := make(map[EdgeKind]bool)
+		for _, edge := range result.Graph.Edges {
+			from, to := symbols[edge.Source], symbols[edge.Target]
+			if from.Owner != branch || to.PackageID != "example.com/relocate/pkg/feature" {
+				continue
+			}
+			if !edge.Resolved || from.Class != GovernedPackage || to.Class != GlobalPackage || to.Owner != "pkg/feature" {
+				t.Fatalf("relocated dependency lost governed/global ownership: %+v -> %+v (%+v)", from, to, edge)
+			}
+			if edge.Position.Filename != filepath.Join(root, string(branch), "code.go") || edge.Position.Line < 2 || edge.Position.Column < 1 {
+				t.Fatalf("relocated dependency lost source position: %+v", edge)
+			}
+			// Qualifier references may target the package symbol; require the
+			// call and value-reference controls to reach the actual definition.
+			if edge.Kind != EdgeKind(source.Import) {
+				if to.Name != "Relocated" {
+					continue
+				}
+				if to.Position.Filename != filepath.Join(root, "pkg/feature/code.go") || to.Position.Line != 2 {
+					t.Fatalf("dependency does not target the moved definition: %+v", to)
+				}
+			}
+			observed[edge.Kind] = true
+		}
+		for _, kind := range []EdgeKind{EdgeKind(source.Import), EdgeKind(source.Call), EdgeKind(source.Reference)} {
+			if !observed[kind] {
+				t.Errorf("%s: missing observed %s edge to relocated global implementation", branch, kind)
+			}
+		}
 	}
 }
 

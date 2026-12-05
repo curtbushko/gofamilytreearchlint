@@ -45,6 +45,4 @@ go.work.sum
 /.workflow/.lock/
 /.workflow/assignments/
 
-# Nix-managed config files (from golang-shared-configs flake)
-.golangci.yml
-.go-ai-lint.yml
+# Lint configuration is tracked so clean checkouts and CI use the same rules.

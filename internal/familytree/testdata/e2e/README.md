@@ -1,101 +1,62 @@
-# Real dependency/interface fixtures and remaining scaffold
+# Activated conformance catalogue
 
 Run `task test:e2e` from the repository root (also included by `task test`).
-`expectations.json` remains a provisional scenario registry, not a public output
-schema. Each case names its enforcing Story; `TestE2EScenarioOwnership` pins these
-assignments. Public CLI/output contracts remain unresolved; FTA001–FTA011 IDs and suppression validation are accepted in FTA-20261203-062912.
+`expectations.json` is an internal scenario registry, not the public output
+schema. Story ownership remains pinned by `TestE2EScenarioOwnership`.
 
-## Active production stages
+## Real execution and assertions
 
-`TestE2ERealAnalysisPending` now runs every Story-05 case, plus hard-suppression,
-through real source loading/extraction, ownership, graph construction and
-FTA001/002/003/006 checking. Story-06 incidental-value, incidental-pointer,
-binding, immediate-parent-interface and sibling-incidental-satisfaction cases
-also run the real FTA004/005 checks. Duplicate-name cases exercise real FTA007.
-Story-07 cases exercise the directive parser/filter on real rule results, checking
-FTA008–FTA011 Error diagnostics and preservation of every underlying hard diagnostic.
-Tests intentionally compose stages in-process: default `Analyze` still requires
-source-extraction integration. Renderers and the released CLI remain unavailable;
-these results do not establish CLI exit behavior.
+`TestE2ERealAnalysis` runs every registered scenario, with no pending skips:
 
-The shared corpus contains coexisting legal and illegal examples. Per-scenario
-assertions check every diagnostic in the relevant file; shared-protobuf checks
-both API and Server. `TestE2EDependencyCorpus` additionally checks the complete
-default corpus against the registry's violation files, so unrelated unexpected
-violations cannot disappear behind per-file selection. Alternate-tag enforcement
-is checked separately. `pkg/protocol` and `pkg/independent` physically exercise the
-accepted repository-root global convention without an allowlist.
+- Story 05 cases use real loading/extraction, disk ownership, graph construction
+  and FTA001/002/003/006 rules. The complete default dependency corpus additionally
+  rejects unexpected diagnostics outside registered violation files.
+- Story 06 cases exercise real value/pointer satisfaction, explicit binding and
+  duplicate interface names (FTA004/005/007), including legal sibling satisfaction
+  and immediate-parent contracts.
+- Story 07 cases parse real AST comments and filter actual rule results. They
+  check FTA008–FTA011 errors, physical directive deduplication and preservation
+  of underlying hard diagnostics, not just the existence of any error.
+- Remaining loader/graph controls use `Analyze`: same-package calls must cross
+  real source files without a boundary violation; the default-tag file must be
+  analyzed while alternate source remains excluded. New unhandled registry cases
+  fail closed rather than silently skip.
 
-The old scripted anchors identify selected names. Real extraction correctly
-positions a call at its whole expression and a reference at its selected name.
-The active assertions retain both: the exact selected-name anchor, endpoint
-identity, rule, severity, owners and tree path, plus the corresponding call.
-These tests do not substitute scripted diagnostics for actual checker results.
+The corpus deliberately combines legal and illegal packages. Per-file assertions
+check IDs, severity, endpoint names, owners, positions and relevant tree paths.
+Old registry call anchors identify selected names; real extraction additionally
+anchors calls at whole expressions. Interface binding assertions anchor the
+converted expression rather than the declared variable. These differences are
+asserted explicitly, never manufactured by scripted rules.
 
-Additional focused tests (`dependency_test.go`, `graph_test.go`) cover multiple
-roots including cmd/app, descendant restrictions, ordinary generated violations,
-API-test-to-Server rejection, nested pkg restrictions, blank imports, references
-without calls, compiler-cache package-qualified ownership, lossless aggregation,
-resolution status, malformed inputs and cancellation. Parent callback composition
-and unused-child legality are active real-fixture scenarios. Source tests retain
-application test variants but exclude the Go tool's synthetic test executable;
-ordinary generated application mains, even with .test import paths, remain loaded.
+For the accepted representative application, all eleven rules, corrected controls,
+fresh built-binary lint/graph parity and a hierarchy-first repair walkthrough, see
+[the constructed dispatch example](../constructed/README.md). It is synthetic,
+not an external pilot. `cmd/main_test.go` separately covers ordinary repository-root
+invocation, suppression exits, selected builds and process cancellation/recovery.
 
-## Interface checks
+## Harness and safety
 
-`interfaces_test.go` checks independent value/pointer method sets, six positioned
-binding forms (declaration, assignment, argument, conversion, composite literal,
-return), and cancellation/recovery. It reruns the dependency rules on the enriched
-graph and verifies legal sibling satisfaction plus parent callback wiring.
-`interfaces_identity_test.go` uses real loaded fixtures for generated service
-interfaces, immediate-parent allowance, global interfaces, aliases preserving
-original definition ownership, embedding, external bindings and generic limits.
+`TestE2ERegistryAnchors` validates source-token anchors. The test-private scripted
+transport remains only for isolated harness fault and cancellation checks; it is
+not production conformance evidence. The constructed application's fault checks
+instead corrupt genuine analyzer diagnostics and require their source oracle to
+reject incorrect IDs, omissions, severity, owners, positions, symbols and paths.
 
-FTA004 emits one error per forbidden concrete/interface pair; graph edges retain
-both satisfying method sets. FTA005 retains each explicit binding's caller/site,
-concrete origin and interface definition separately. Binding positions identify
-the converted expression, not the declaration's identifier used by the old script.
-Structural enumeration of uninstantiated generic types/interfaces is explicitly
-limited and recorded in `Graph.Limitations`; actual instantiated explicit bindings
-are checked with their Go types. This is not complete generic structural analysis.
+Fixtures type-check under every registered tag selection. Invalid-Go load-failure
+fixtures remain isolated: a compiler failure is not architectural detection.
+Subprocesses have bounded contexts, wait delays and default/closed stdin. Fixture
+copies reject symlinks and special files. Workspace discovery, proxies, ambient
+GOFLAGS and automatic toolchain downloads are disabled for commands. Temporary
+copies are cleaned by testing; tracked fixture source is not rewritten.
 
-## Reporting policy (internal and provisional)
+Generated protobuf files are dependency-free stand-ins, not protobuf/gRPC
+conformance evidence. Focused ownership/graph tests additionally cover generated
+source, aliases with original definition identity, external packages, strict test
+boundaries, nested non-global `pkg`, multiple roots and cancellation. Generic
+structural enumeration limitations remain reported in `Graph.Limitations`;
+actual instantiated explicit bindings use Go type identity. The graph records
+observed facts, not a complete runtime call graph or permission authority.
 
-Graph edges preserve every source fact, including same-owner facts, imports,
-selectors, calls, bindings and unresolved dynamic calls. Satisfaction edges are
-separate from source dependencies and retain concrete identity and method-set
-kind. Binding edges retain caller identity and concrete origin independently. Resource aggregation is
-sorted by source owner, target owner and kind and retains each contributing edge.
-Symbols and edges are deterministically sorted independently of input ordering.
-No dynamic target is inferred; positioned source limitations remain inspectable.
-
-Dependency diagnostics report every violating import, call and reference.
-Selector/reference duplicates at the same position and exact endpoints collapse
-to one reference diagnostic. Distinct positions, imports and calls remain distinct;
-all underlying facts remain in the graph. Binding facts are for FTA005, not a
-fabricated sibling runtime dependency. Unclassified endpoints and unsupported
-fact kinds fail explicitly rather than returning a clean verdict. No comment or
-checker option disables a dependency hard rule.
-
-## Remaining scaffold and safety
-
-`TestE2EScaffold` still exercises test-private transport for not-yet-activated
-Stories; its fake rules are test-only. Deliberate fault tests reject wrong IDs,
-positions, owners, severity, repair paths, missing/extra diagnostics and false-clean
-transport. They do not establish production rule correctness.
-
-Fixture build tests type-check the corpus across all registered build tags.
-The invalid-Go fixture is isolated. Process smoke tests still require the skeleton
-to fail explicitly, not falsely succeed. Subprocesses have bounded contexts and
-closed/default stdin; workspace discovery, proxies, ambient GOFLAGS and automatic
-toolchain downloads are disabled. Copies reject symlinks/special files and are
-cleaned by testing. Generated protobuf fixtures are dependency-free stand-ins,
-not protobuf or gRPC conformance evidence.
-
-Ownership-stage tests remain active independently of dependency checking.
-Suppression tests cover canonical ID syntax, required explanation, declaration-local
-filtering, unused requests, test-variant deduplication and unsuppressible errors.
-A comment before a grouped declaration covers its direct names; a comment before
-an individual spec covers only that spec, never nested declarations in a body.
-CLI and final release/pilot conformance remain their owners' work. No scaffold
-result is release acceptance.
+Current GREEN checks and independent review are separate gates. Catalogue and
+example checks do not by themselves establish Story acceptance.

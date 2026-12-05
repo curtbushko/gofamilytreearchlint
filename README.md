@@ -57,8 +57,13 @@ the CLI mechanics above describe implementation, not new human approvals.
 ## Development
 
 Module: `github.com/curtbushko/gofamilytreearchlint`. Use Go **1.26.8 or newer**,
-Task, golangci-lint v2 and go-ai-lint v1.0.0. The locked Nix toolchain selects Go
-1.26. The analyzer uses `golang.org/x/tools/go/packages` and the standard library.
+Task v3.48.0, golangci-lint v2.14.0 and go-ai-lint v1.0.0 (the CI tool versions).
+CI pins Task to the locked Nix `go-task` version (3.48.0 on all four supported
+Linux/macOS systems); keep both CI installations and this requirement aligned
+when updating `flake.lock`. The locked Nix toolchain selects Go 1.26; `go.mod`
+and `.golangci.yml` share the 1.26.8 minimum/target. The analyzer uses `golang.org/x/tools/go/packages` and the
+standard library. Lint configurations are tracked unchanged from the shared
+configuration so a clean CI checkout receives the same checks.
 
 `flake.nix` and `.envrc` provide the development environment. Its shell hook can
 pull on `main` and copy shared lint configuration; avoid entering it when those
@@ -72,17 +77,43 @@ task --list
 
 Build/install do not require Git metadata or a remote. Paths with spaces are
 supported. Task commands require a POSIX shell; cross-built binaries need a
-matching host to run. `task run` analyzes this checkout with the built executable.
+matching host to run. `task run` rebuilds before analyzing this checkout.
 
 ## Verification
 
-`task check` runs formatting, ordinary lint, unit/race/E2E tests, build and
-integration gates. Individual targets are `fmt-check`, `lint`, `test`, `test:e2e`,
-`build` and `test:integration`. Integration includes real Task wiring, formatting
-failure propagation and remote-free build/install scenarios. CLI tests build and
+`task check` runs formatting, ordinary lint, independent architecture lint,
+unit/race/E2E/runtime tests, build and integration gates. Individual targets are
+`fmt-check`, `lint`, `lint:architecture`, `test`, `test:e2e`, `test:runtime`, `build`
+and `test:integration`. `test:runtime` runs the real-binary CLI tests in `./cmd`
+without Go test caching, including failure/recovery and cancellation scenarios.
+`lint` retains vet, golangci-lint and go-ai-lint and also requires
+`lint:architecture`. The latter uses `go run ./cmd lint` on current source
+from the repository root, includes tests and generated code, and propagates hard
+errors without filters, allowlists or suppressions. It never trusts an installed
+or previously built executable; graph export is not substituted for lint.
+
+CI (`.github/workflows/check.yml`) runs `task check` on pushes and pull requests
+with Go selected from `go.mod` and pinned verification tools. A separate
+`architecture` job runs `task lint:architecture` even if ordinary lint/tests fail;
+architecture remains required inside `task check` too. Both optional local
+hook mechanisms run the same aggregate: enable the native hook with
+`git config core.hooksPath .githooks`, or use `pre-commit install` with
+`.pre-commit-config.yaml` (choose one). The pre-commit hook runs even for non-Go
+changes. Hooks are convenience checks, not a substitute for required CI; configure
+the `check` and `architecture` jobs as required branch checks in your hosting settings.
+
+Integration includes real Task wiring, ordinary/architecture failure propagation,
+clean → invalid → repaired trees despite a stale success executable on PATH,
+test/generated boundary failures, hook/independent-CI wiring, uncached runtime
+command execution and failure propagation, formatting failures and remote-free
+build/install scenarios. CLI tests build and
 execute the actual binary against temporary Go modules, including failure,
-suppression, build selection and cancellation cases. Some broader E2E catalogue
-scenarios still remain pending; independent reviews determine acceptance.
+suppression, build selection and cancellation cases. Every registered E2E scenario
+is activated against production analysis. The deliberately
+[constructed dispatch example](internal/familytree/testdata/constructed/README.md)
+exercises FTA001–FTA011 and corrected hierarchy-preserving controls with analyzer
+and built-binary assertions; it is not an external pilot. Independent reviews
+determine acceptance.
 
 ## Package map
 
