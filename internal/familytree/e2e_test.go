@@ -29,13 +29,12 @@ const (
 	e2eIncidentalPointer = "incidental-pointer"
 )
 
-// These tests exercise scaffolding, NOT real source analysis or a public output
-// schema. Real-analysis cases remain visible skips until their owners activate
-// them against Analyze (and ultimately the released CLI), without fake rules.
+// The registry retains Story ownership and independent source anchors. Every
+// scenario is activated against production stages below; test-private scripted
+// transport is used only for isolated harness fault/cancellation checks.
 type e2eScenario struct {
 	Name        string
 	Owner       string
-	Pending     string
 	File        string
 	Tags        string
 	Diagnostics []Diagnostic
@@ -104,7 +103,7 @@ func e2eDiagnostic(rule RuleID, severity Severity, file string, line, column int
 }
 
 // Test-private JSON transport checks the whole check -> output -> assertion path.
-// The production writers deliberately remain unsupported pending public contracts.
+// This is not the production JSON schema; CLI parity is checked separately.
 func e2eRun(ctx context.Context, scenario string) ([]byte, error) {
 	diagnostics, err := check(ctx, Analysis{}, []Rule{e2eRule{scenario: scenario}})
 	if err != nil {
@@ -167,7 +166,7 @@ func e2eScenarios(t *testing.T) []e2eScenario {
 	return scenarios
 }
 
-func TestE2EScaffold(t *testing.T) {
+func TestE2ERegistryAnchors(t *testing.T) {
 	for _, scenario := range e2eScenarios(t) {
 		t.Run(scenario.Name, func(t *testing.T) {
 			work := e2eCopy(t, "testdata/e2e/module")
@@ -175,24 +174,11 @@ func TestE2EScaffold(t *testing.T) {
 				t.Fatal(err)
 			}
 			e2ePositions(t, work, scenario.Diagnostics)
-			if scenario.Owner == e2eDependencyStory || scenario.Owner == suppressionStory || e2eInterfaceOwned(scenario.Name) || e2eDuplicateNameOwned(scenario.Name) {
-				t.Skip("activated against real rule analysis")
-			}
-			if scenario.Pending != "" {
-				t.Skip("policy pending " + scenario.Pending + "; owner " + scenario.Owner)
-			}
-			data, err := e2eRun(t.Context(), scenario.Name)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err := e2eCompare(data, scenario.Diagnostics); err != nil {
-				t.Fatal(err)
-			}
 		})
 	}
 }
 
-func TestE2ERealAnalysisPending(t *testing.T) {
+func TestE2ERealAnalysis(t *testing.T) {
 	for _, scenario := range e2eScenarios(t) {
 		t.Run(scenario.Name, func(t *testing.T) {
 			if scenario.Owner == suppressionStory {
@@ -211,7 +197,7 @@ func TestE2ERealAnalysisPending(t *testing.T) {
 				e2eInterfaceScenario(t, scenario)
 				return
 			}
-			t.Skip("NOT real-analysis coverage; activate with real analyzer in " + scenario.Owner + "; open: " + scenario.Pending)
+			e2eRemainingScenario(t, scenario)
 		})
 	}
 }

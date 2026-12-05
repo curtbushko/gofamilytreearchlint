@@ -114,7 +114,7 @@ tasks:
       - go test -count=1 -v ./cmd
 
   test:e2e:
-    desc: Run fixture scaffold, deliberate faults, pending catalogue and process smoke tests (not release conformance)
+    desc: Run activated fixture conformance, real diagnostic faults and constructed application CLI checks
     cmds:
       - go test -count=1 -v ./internal/familytree -run '^TestE2E'
 

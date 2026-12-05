@@ -106,8 +106,12 @@ test/generated boundary failures, hook/independent-CI wiring, uncached runtime
 command execution and failure propagation, formatting failures and remote-free
 build/install scenarios. CLI tests build and
 execute the actual binary against temporary Go modules, including failure,
-suppression, build selection and cancellation cases. Some broader E2E catalogue
-scenarios still remain pending; independent reviews determine acceptance.
+suppression, build selection and cancellation cases. Every registered E2E scenario
+is activated against production analysis. The deliberately
+[constructed dispatch example](internal/familytree/testdata/constructed/README.md)
+exercises FTA001–FTA011 and corrected hierarchy-preserving controls with analyzer
+and built-binary assertions; it is not an external pilot. Independent reviews
+determine acceptance.
 
 ## Package map
 
