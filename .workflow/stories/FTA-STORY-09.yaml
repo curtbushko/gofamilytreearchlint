@@ -3,6 +3,16 @@ issuetype: Story
 parent: FTA
 summary: Self-hosted CI conformance and pilot
 description: |
+  ## Final delivery handoff
+
+  Stories 01–08 are integrated in main. The user explicitly authorized continuing the remaining Stories. Include the tested cancellation repair d5edf0c in the reviewed baseline: cmd/main_test.go now uses single-owner Wait, bounded cleanup and interrupt-resistant coverage. It passed task check plus repeated/race cancellation probes; these operator observations do not replace this Story's independent source-bound reviews.
+
+  Deliver all remaining real conformance and independent self-architecture/CI gates. Keep the existing root Task entry points and test/generated/global ownership policies; no skip/allowlist/filter may hide an architectural failure. The accepted design and decision register provide the explicit architecture rules; the historically missing linked document is not permission to invent extra rules or claim it was restored.
+
+  S09-AC4 explicitly requires an agreed real pilot. The local timber-git/main repository is a small candidate (23 Go files), not yet human-selected: do not claim agreement, modify that repository, execute its application/tests/hooks or relabel fixtures as a real project. Continue CI/conformance while the operator resolves pilot selection. Once selected, analyze read-only, avoid credential-bearing output and external actions, record real revision/build/scenario evidence and limitations.
+
+  Final acceptance output must use one text STRING per criterion's evidence (YAML block scalar is fine), not a list; ENGINE.md documents this required shape. Story 08 previously blocked solely on a list/string mismatch despite substantive scenario evidence. Do not reuse stale reviews after source changes or rewind a repaired checkout to a prior child input. Report exact blockers rather than silently stopping.
+
   ## Accepted normal Go repository invocation
 
   The human explicitly corrected the proposed mandatory configuration: assume execution at the repository root; pkg/ and cmd/ are off that root, and use normal Go package/layout/call-graph knowledge. See accepted FTA-20261203-162626 in docs/decision-register.md and design §6. This supersedes any earlier mandatory --repo/--root or manually listed forest recommendation.
