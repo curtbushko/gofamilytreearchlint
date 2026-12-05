@@ -1,0 +1,19 @@
+# Explicit stopped-run replan after accepted CI repair advanced source past
+# ST-TERN's previously instantiated input. ST-MOSS is Done on current source;
+# retain its work and revalidate ST-TERN plus all combined Story criteria.
+runID: FTA-STORY-09-example-final-source-delivery
+template: {id: runtime-dispatch, version: 1}
+inputs:
+  story: FTA-STORY-09
+  targetNode: gamingrig
+  subtasks: [ST-TERN]
+  sourceRevision:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-09
+    commit: 28d37cb1983990d4dfab421baaa8efc1cec18b8e
+  integrationTarget:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-09
+    branch: fta/story-09
+  repairBudget: {maxCycles: 1}
+bindings:
+  director:
+    - template: {id: director, version: 1}
