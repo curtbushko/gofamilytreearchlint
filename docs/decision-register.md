@@ -59,6 +59,20 @@ This records accepted intent and format requirements, not a claim of implemented
 
 Repository-root invocation and automatic layout discovery are now accepted, replacing the mandatory-configuration proposal. The other entries document recommendations; do not mark them Agreed merely because discovery was corrected. Use the existing execution authority for routine Go CLI implementation choices within accepted scope, and escalate only an actual material unresolved contract change—not ordinary flag/library choices.
 
+## Accepted constructed-example alternative
+
+**FTA-20261204-225544 — Accepted**, recorded at `2026-12-05T03:55:44Z`. Approval source: after requesting representative `cmd/`, `internal/` and `pkg/` complexity, the human explicitly authorized creating an example codebase or using an Internet program that breaks all the rules.
+
+A deliberately constructed, clearly labelled example is now an accepted alternative to the previously required agreed real-project pilot in S09-AC4. Implement the constructed option: a realistic Go application layout with command composition, nested internal resource trees, sibling boundaries and global pkg usage; demonstrate each FTA001–FTA007 rule and the accepted FTA008–FTA011 suppression validations with real analyzer/binary evidence. Include legal controls/corrected structure to show that fixes preserve the hierarchy instead of merely relocating everything. Keep Go source valid and avoid import cycles or compiler errors being mistaken for architecture findings. Assert exact diagnostics and relevant positions/ownership/path evidence, not just nonzero exits. Label the example synthetic; do not claim a real-world pilot was performed.
+
+This refines S09-AC4 under the same immutable criterion/Story/Sub-task IDs. It supersedes the requirement to obtain a separate real-project selection before that criterion can complete. It does not approve timber-git, hey, unrelated application refactors, new rule exceptions or changes to the other conformance/CI outcomes. Existing ongoing CI work remains in scope; update frozen workflow scope only through a safe explicit replan.
+
+## Real-project pilot selection (historical)
+
+For S09-AC4, the human explicitly **rejected `timber-git`**: its architecture is incompatible and would require too many changes. Do not use it, propose it again without new evidence, or refactor it merely to manufacture a passing pilot. Find a small functional Go program whose existing architecture is compatible and validate its suitability before requesting agreement. A synthetic fixture or mostly stubbed application is not an adequate substitute. At the time, pilot selection remained unresolved. FTA-20261204-225544 now permits the constructed-example alternative; unrelated CI/conformance delivery continues.
+
+Initial read-only screening also found that local `go-zoom-downloader` is largely stubbed and has mismatched module/import paths, while `tailscale-wake-on-lan` routes other-root calls through a command descendant. Neither is selected or claimed verified by this source inspection.
+
 ## Proposal history and remaining open choices
 
 `FTA-20261201-124059` remains the immutable Story decomposition proposal identity. Its shared open-choice references are refined by the accepted IDs above; the historical proposed fail-closed allowlist is **Superseded**, not accepted. The earlier one-root-only recommendation was not selected: multiple top-level roots may communicate as described above. Preserve earlier engine snapshots as historical input; use these decisions and the updated design for subsequent work.
