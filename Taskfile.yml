@@ -106,6 +106,12 @@ tasks:
       - task: test:unit
       - task: test:race
       - task: test:e2e
+      - task: test:runtime
+
+  test:runtime:
+    desc: Run uncached real-binary CLI, failure/recovery and cancellation tests
+    cmds:
+      - go test -count=1 -v ./cmd
 
   test:e2e:
     desc: Run fixture scaffold, deliberate faults, pending catalogue and process smoke tests (not release conformance)

@@ -80,10 +80,12 @@ matching host to run. `task run` rebuilds before analyzing this checkout.
 ## Verification
 
 `task check` runs formatting, ordinary lint, independent architecture lint,
-unit/race/E2E tests, build and integration gates. Individual targets are
-`fmt-check`, `lint`, `lint:architecture`, `test`, `test:e2e`, `build` and
-`test:integration`. `lint` retains vet, golangci-lint and go-ai-lint and also
-requires `lint:architecture`. The latter uses `go run ./cmd lint` on current source
+unit/race/E2E/runtime tests, build and integration gates. Individual targets are
+`fmt-check`, `lint`, `lint:architecture`, `test`, `test:e2e`, `test:runtime`, `build`
+and `test:integration`. `test:runtime` runs the real-binary CLI tests in `./cmd`
+without Go test caching, including failure/recovery and cancellation scenarios.
+`lint` retains vet, golangci-lint and go-ai-lint and also requires
+`lint:architecture`. The latter uses `go run ./cmd lint` on current source
 from the repository root, includes tests and generated code, and propagates hard
 errors without filters, allowlists or suppressions. It never trusts an installed
 or previously built executable; graph export is not substituted for lint.

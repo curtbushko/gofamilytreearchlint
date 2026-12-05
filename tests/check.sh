@@ -54,4 +54,27 @@ done
 : >"$EVENTS"
 task --dir "$scratch" lint
 cmp -- "$scratch/expected" "$EVENTS"
-printf 'check/lint aggregate regression scenarios passed\n'
+# Runtime verification must remain a required child of the full test gate.
+{
+  printf 'version: "3"\ntasks:\n'
+  awk '/^  test:$/ { copying=1 } copying && /^  [^ ]/ && !/^  test:$/ { exit } copying { print }' "$root/Taskfile.yml"
+  for gate in test:unit test:race test:e2e test:runtime; do
+    printf '  %s:\n    cmds:\n' "$gate"
+    printf "      - 'printf \"%%s\\\\n\" \"%s\" >> \"\$EVENTS\"; test \"\${FAIL_GATE-}\" != \"%s\"'\n" "$gate" "$gate"
+  done
+} >"$scratch/Taskfile.yml"
+expected=''
+for gate in test:unit test:race test:e2e test:runtime; do
+  expected+="$gate"$'\n'
+  : >"$EVENTS"
+  if FAIL_GATE="$gate" task --dir "$scratch" test; then
+    printf 'FAIL: test swallowed %s failure\n' "$gate" >&2
+    exit 1
+  fi
+  printf '%s' "$expected" >"$scratch/expected"
+  cmp -- "$scratch/expected" "$EVENTS"
+done
+: >"$EVENTS"
+task --dir "$scratch" test
+cmp -- "$scratch/expected" "$EVENTS"
+printf 'check/lint/test aggregate regression scenarios passed\n'
