@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -188,6 +189,15 @@ func TestLibraryAndFailures(t *testing.T) {
 }
 func TestCommandCancellation(t *testing.T) {
 	binary := buildBinary(t)
+	for _, mode := range []string{"interruptible", "interrupt-resistant"} {
+		t.Run(mode, func(t *testing.T) {
+			testCommandCancellation(t, binary, mode)
+		})
+	}
+}
+
+func testCommandCancellation(t *testing.T, binary, mode string) {
+	t.Helper()
 	// A local go shim makes the loader block predictably, rather than racing a fast load.
 	shim := filepath.Join(t.TempDir(), "shim with space's")
 	if err := os.Mkdir(shim, 0700); err != nil {
@@ -198,26 +208,39 @@ func TestCommandCancellation(t *testing.T) {
 	if err := os.Symlink(mustGo(t), realGo); err != nil {
 		t.Fatal(err)
 	}
-	const script = "#!/bin/sh\nif [ \"$1\" = version ]; then exec \"$FTA_TEST_GO\" \"$@\"; fi\ntouch \"$FTA_TEST_MARKER\"\nexec sleep 30\n"
+	const script = "#!/bin/sh\nif [ \"$1\" = version ]; then exec \"$FTA_TEST_GO\" \"$@\"; fi\nif [ \"$FTA_TEST_MODE\" = interrupt-resistant ]; then trap '' INT; fi\ntouch \"$FTA_TEST_MARKER\"\nexec sleep 30\n"
 	if err := os.WriteFile(filepath.Join(shim, "go"), []byte(script), 0700); err != nil {
 		t.Fatal(err)
 	}
 	dir := module(t, map[string]string{"a.go": "package app\n"})
-	cmd := exec.CommandContext(t.Context(), binary, lintOperation)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	cmd := exec.CommandContext(ctx, binary, lintOperation)
+	// Bound output-pipe draining if a descendant outlives forced cleanup.
+	cmd.WaitDelay = time.Second
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "PATH="+shim+":"+os.Getenv("PATH"), "GOWORK=off", "FTA_TEST_GO="+realGo, "FTA_TEST_MARKER="+marker)
+	cmd.Env = append(os.Environ(), "PATH="+shim+":"+os.Getenv("PATH"), "GOWORK=off", "FTA_TEST_GO="+realGo, "FTA_TEST_MARKER="+marker, "FTA_TEST_MODE="+mode)
 	var out, report bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &report
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() {
-		if cmd.ProcessState == nil {
-			_ = cmd.Process.Kill()
-			_ = cmd.Wait()
-		}
+	done := make(chan struct{})
+	var waitErr error
+	// One goroutine owns Wait; closing done also publishes waitErr and output.
+	go func() {
+		waitErr = cmd.Wait()
+		close(done)
 	}()
+	t.Cleanup(func() {
+		cancel()
+		select {
+		case <-done:
+		case <-time.After(3 * time.Second):
+			t.Error("cancellation process cleanup did not finish")
+		}
+	})
 	deadline := time.Now().Add(10 * time.Second)
 	for {
 		if _, err := os.Stat(marker); err == nil {
@@ -231,14 +254,14 @@ func TestCommandCancellation(t *testing.T) {
 	if err := cmd.Process.Signal(syscall.SIGINT); err != nil {
 		t.Fatal(err)
 	}
-	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
 	select {
-	case err := <-done:
-		if err == nil || out.Len() != 0 || !strings.Contains(report.String(), "canceled") {
-			t.Fatalf("cancellation: %v %q %q", err, &out, &report)
+	case <-done:
+		if waitErr == nil || out.Len() != 0 || !strings.Contains(report.String(), "canceled") {
+			t.Fatalf("cancellation: %v %q %q", waitErr, &out, &report)
 		}
-	case <-time.After(5 * time.Second):
+	// go/packages allows five seconds after SIGINT before killing its tool.
+	// Leave headroom for that supported fallback rather than racing its timer.
+	case <-time.After(10 * time.Second):
 		t.Fatal("cancellation did not terminate loader")
 	}
 }
