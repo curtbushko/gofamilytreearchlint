@@ -31,6 +31,11 @@ if grep -Eq '^[[:space:]]*(needs:|if:|continue-on-error:)' "$scratch/architectur
   printf 'FAIL: independent architecture job is conditional or permits failure\n' >&2
   exit 1
 fi
+# Keep both CI installations and documentation aligned with go-task in flake.lock.
+# When updating the lock, verify its go-task version on all supported systems.
+task_version=3.48.0
+test "$(grep -Fc "go install github.com/go-task/task/v3/cmd/task@v$task_version" "$root/.github/workflows/check.yml")" -eq 2
+grep -Fq "Task v$task_version," "$root/README.md"
 # Both configurations must be available without entering the mutating Nix hook.
 test -s "$root/.golangci.yml"
 test -s "$root/.go-ai-lint.yml"

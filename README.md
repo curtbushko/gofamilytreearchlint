@@ -57,9 +57,11 @@ the CLI mechanics above describe implementation, not new human approvals.
 ## Development
 
 Module: `github.com/curtbushko/gofamilytreearchlint`. Use Go **1.26.8 or newer**,
-Task v3.53.1, golangci-lint v2.14.0 and go-ai-lint v1.0.0 (the CI tool versions).
-The locked Nix toolchain selects Go 1.26; `go.mod` and `.golangci.yml` share the
-1.26.8 minimum/target. The analyzer uses `golang.org/x/tools/go/packages` and the
+Task v3.48.0, golangci-lint v2.14.0 and go-ai-lint v1.0.0 (the CI tool versions).
+CI pins Task to the locked Nix `go-task` version (3.48.0 on all four supported
+Linux/macOS systems); keep both CI installations and this requirement aligned
+when updating `flake.lock`. The locked Nix toolchain selects Go 1.26; `go.mod`
+and `.golangci.yml` share the 1.26.8 minimum/target. The analyzer uses `golang.org/x/tools/go/packages` and the
 standard library. Lint configurations are tracked unchanged from the shared
 configuration so a clean CI checkout receives the same checks.
 
