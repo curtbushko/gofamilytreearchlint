@@ -86,7 +86,10 @@ graph JSON must match the observed graph, including violating edges. Both Go
 build/test selections and command output must succeed independently of lint.
 
 Compiler production/test representations retain their dependency evidence;
-physical directives must appear only once. Fault cases damage real diagnostics
+physical directives must appear only once. For every rule's representative
+(including the test-only sibling violation), fault cases damage real diagnostics
 (ID, severity, position, owners, symbols, path or omission) and require the same
-candidate oracle to reject them. These are regression checks, not acceptance or
-claims of independent review. Root gates and independent reviews remain required.
+candidate oracle to reject them. Repeated compiler test representations must all
+retain the correct source anchor; one correct copy cannot mask a damaged copy.
+These are regression checks, not acceptance or claims of independent review.
+Root gates and independent reviews remain required.

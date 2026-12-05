@@ -96,7 +96,12 @@ func checkConstructed(root string, graph Graph, diagnostics []Diagnostic) error 
 	for _, want := range constructedExpectations() {
 		found := false
 		for _, d := range diagnostics {
-			if d.Rule == want.rule && d.Position.Filename == filepath.Join(root, want.file) && d.Position.Line == want.line && d.Position.Column == want.column && d.Dependency == want.kind && d.SourceOwner == want.sourceOwner && d.TargetOwner == want.targetOwner && slices.Equal(d.TreePath, want.path) && symbols[d.Target].Name == want.targetName && (want.sourceName == "" || symbols[d.Source].Name == want.sourceName) {
+			if d.Rule == want.rule && d.Position.Filename == filepath.Join(root, want.file) && d.Dependency == want.kind && d.SourceOwner == want.sourceOwner && d.TargetOwner == want.targetOwner && symbols[d.Target].Name == want.targetName && (want.sourceName == "" || symbols[d.Source].Name == want.sourceName) {
+				// Compiler test variants may repeat the same physical dependency.
+				// One correct representation must not mask another's bad anchor.
+				if d.Position.Line != want.line || d.Position.Column != want.column || !slices.Equal(d.TreePath, want.path) {
+					return fmt.Errorf("incorrect source/scenario evidence: got %+v want %+v", d, want)
+				}
 				found = true
 			}
 		}
@@ -112,8 +117,14 @@ func checkConstructed(root string, graph Graph, diagnostics []Diagnostic) error 
 func constructedFaults(t *testing.T, root string, result Result) {
 	t.Helper()
 	faults := map[string]func(*Diagnostic){
-		"ID":            func(d *Diagnostic) { d.Rule = "FTA999" },
-		"severity":      func(d *Diagnostic) { d.Severity = severityWarning },
+		"ID": func(d *Diagnostic) { d.Rule = "FTA999" },
+		"severity": func(d *Diagnostic) {
+			if d.Severity == severityWarning {
+				d.Severity = severityError
+			} else {
+				d.Severity = severityWarning
+			}
+		},
 		"position":      func(d *Diagnostic) { d.Position.Column++ },
 		"source-owner":  func(d *Diagnostic) { d.SourceOwner = "fault/source" },
 		"target-owner":  func(d *Diagnostic) { d.TargetOwner = "fault/target" },
@@ -121,27 +132,33 @@ func constructedFaults(t *testing.T, root string, result Result) {
 		"source-symbol": func(d *Diagnostic) { d.Source = "fault:source" },
 		"target-symbol": func(d *Diagnostic) { d.Target = "fault:target" },
 	}
-	// Damage a required representative, so a second call/reference cannot hide it.
-	anchor := -1
-	for i, d := range result.Diagnostics {
-		if d.Rule == ruleSkipped && d.Dependency == EdgeKind(source.Call) {
-			anchor = i
-		}
-	}
-	if anchor < 0 {
-		t.Fatal("missing real call to fault")
-	}
-	for name, fault := range faults {
-		t.Run("reject-"+name, func(t *testing.T) {
-			damaged := slices.Clone(result.Diagnostics)
-			fault(&damaged[anchor])
-			if err := checkConstructed(root, result.Graph, damaged); err == nil {
-				t.Fatalf("accepted damaged %s", name)
+	// Damage every required representative, including warning and directive
+	// evidence. A second call/reference must not hide a lost source anchor.
+	for _, want := range constructedExpectations() {
+		t.Run(string(want.rule)+"-"+want.file, func(t *testing.T) {
+			anchor := -1
+			for i, d := range result.Diagnostics {
+				if d.Rule == want.rule && d.Position.Filename == filepath.Join(root, want.file) && d.Position.Line == want.line && d.Position.Column == want.column && d.Dependency == want.kind {
+					anchor = i
+					break
+				}
+			}
+			if anchor < 0 {
+				t.Fatalf("missing real diagnostic to fault: %+v", want)
+			}
+			for name, fault := range faults {
+				t.Run("reject-"+name, func(t *testing.T) {
+					damaged := slices.Clone(result.Diagnostics)
+					fault(&damaged[anchor])
+					if err := checkConstructed(root, result.Graph, damaged); err == nil {
+						t.Fatalf("accepted damaged %s", name)
+					}
+				})
+			}
+			missing := slices.Delete(slices.Clone(result.Diagnostics), anchor, anchor+1)
+			if err := checkConstructed(root, result.Graph, missing); err == nil {
+				t.Fatal("accepted omitted real diagnostic")
 			}
 		})
-	}
-	missing := slices.Delete(slices.Clone(result.Diagnostics), anchor, anchor+1)
-	if err := checkConstructed(root, result.Graph, missing); err == nil {
-		t.Fatal("accepted omitted real diagnostic")
 	}
 }
