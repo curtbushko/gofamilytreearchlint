@@ -1,0 +1,21 @@
+# Explicit replan authorized by the user after accepting a constructed all-rules
+# example (FTA-20261204-225544). Earlier actors are physically absent; their
+# stale starting/unknown records were reconciled by a tested local operator API,
+# tokens revoked, and ownership released through workflow runtime release.
+# Preserve the CI candidate; all required reviews/checks run on this current source.
+runID: FTA-STORY-09-constructed-example-delivery
+template: {id: runtime-dispatch, version: 1}
+inputs:
+  story: FTA-STORY-09
+  targetNode: gamingrig
+  subtasks: [ST-MOSS, ST-TERN]
+  sourceRevision:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-09
+    commit: 08c7d0cfaaca36ecbeaa72e974af05dec96c5892
+  integrationTarget:
+    repository: /home/curtbushko/workspace/github.com/curtbushko/gofamilytreearchlint/fta-story-09
+    branch: fta/story-09
+  repairBudget: {maxCycles: 2}
+bindings:
+  director:
+    - template: {id: director, version: 1}
