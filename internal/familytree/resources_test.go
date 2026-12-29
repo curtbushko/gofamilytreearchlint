@@ -41,7 +41,7 @@ func ownershipPackage(t *testing.T, root, id string, names ...string) source.Pac
 }
 
 func TestDiskOwnership(t *testing.T) {
-	root := t.TempDir()
+	root := canonicalTempDir(t)
 	packages := []source.Package{
 		ownershipPackage(t, root, "api", "app/api/a.go", "app/api/a_test.go", "app/api/generated.pb.go"),
 		ownershipPackage(t, root, "server", "app/server/s.go"),
@@ -82,7 +82,7 @@ func TestDiskOwnership(t *testing.T) {
 }
 
 func TestResourceRelations(t *testing.T) {
-	root := t.TempDir()
+	root := canonicalTempDir(t)
 	const aChild, aLeaf, aSibling = "a/child", "a/child/leaf", "a/sibling"
 	const bChild, command, global = "b/child", "cmd/app", "pkg/global"
 	packages := make([]source.Package, 0, 9)
@@ -130,7 +130,7 @@ func TestResourceRelations(t *testing.T) {
 }
 
 func TestCanonicalOwnership(t *testing.T) {
-	root := t.TempDir()
+	root := canonicalTempDir(t)
 	actual := ownershipPackage(t, root, "real", "app/child/x.go")
 	outside := ownershipPackage(t, t.TempDir(), "outside", "x.go")
 	if err := os.MkdirAll(filepath.Join(root, "pkg"), 0755); err != nil {
@@ -187,7 +187,7 @@ func TestCanonicalOwnership(t *testing.T) {
 }
 
 func TestCommandRootOverlapValidation(t *testing.T) {
-	root := t.TempDir()
+	root := canonicalTempDir(t)
 	const commandDir = "cmd"
 	for _, dir := range []string{"cmd/app/child", depChild} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0755); err != nil {
@@ -216,7 +216,7 @@ func TestCommandRootOverlapValidation(t *testing.T) {
 }
 
 func TestOwnershipFailureIsAtomic(t *testing.T) {
-	root := t.TempDir()
+	root := canonicalTempDir(t)
 	good := ownershipPackage(t, root, "good", "app/g.go")
 	bad := ownershipPackage(t, root, "bad", "app/b.go")
 	if err := os.Remove(filepath.Join(root, "app/b.go")); err != nil {

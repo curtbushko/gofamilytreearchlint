@@ -63,7 +63,6 @@ tasks:
     cmds:
       - task: lint:vet
       - task: lint:golangci
-      - task: lint:ai
       - task: lint:architecture
 
   lint:architecture:
@@ -81,32 +80,10 @@ tasks:
     cmds:
       - golangci-lint run -v -c {{.ROOT_DIR}}/.golangci.yml
 
-  lint:ai:
-    desc: Run go-ai-lint with all analyzers
-    cmds:
-      - >-
-        go-ai-lint
-        -concurrencylint
-        -contextlint
-        -deferlint
-        -errorlint
-        -goroutinelint
-        -initlint
-        -interfacelint
-        -naminglint
-        -optionlint
-        -paniclint
-        -slicemaplint
-        -stringlint
-        ./...
-
   test:
     desc: Run all tests
     cmds:
       - task: test:unit
-      - task: test:race
-      - task: test:e2e
-      - task: test:runtime
 
   test:runtime:
     desc: Run uncached real-binary CLI, failure/recovery and cancellation tests

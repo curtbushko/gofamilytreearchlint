@@ -279,7 +279,7 @@ func TestE2ECancellationAndRecovery(t *testing.T) {
 // Each caller owns a temporary working directory, automatically cleaned by testing.
 func e2eCopy(t *testing.T, source string) string {
 	t.Helper()
-	destination := t.TempDir()
+	destination := canonicalTempDir(t)
 	if err := e2eCopyTree(destination, os.DirFS(source)); err != nil {
 		t.Fatal(err)
 	}

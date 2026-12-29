@@ -13,7 +13,7 @@ import (
 )
 
 func TestOwnershipDoesNotTrustNamesOrLineDirectives(t *testing.T) {
-	root := t.TempDir()
+	root := canonicalTempDir(t)
 	local := ownershipPackage(t, root, "local", "app/code.go")
 	if err := os.Symlink(local.Dir, filepath.Join(root, "pkg")); err != nil {
 		t.Fatal(err)
@@ -43,7 +43,7 @@ func TestOwnershipDoesNotTrustNamesOrLineDirectives(t *testing.T) {
 }
 
 func TestInvalidOwnershipInputsReturnNoPartialTree(t *testing.T) {
-	root := t.TempDir()
+	root := canonicalTempDir(t)
 	pkg := ownershipPackage(t, root, "valid", "app/one.go")
 	other := ownershipPackage(t, root, "other", "elsewhere/two.go")
 	duplicate := other

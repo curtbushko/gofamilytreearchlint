@@ -32,7 +32,7 @@ func loadOwnershipFacts(t *testing.T, root string) source.Snapshot {
 }
 
 func TestE2EUnusedChildOwnership(t *testing.T) {
-	root := t.TempDir()
+	root := canonicalTempDir(t)
 	writeOwnershipFiles(t, root, map[string]string{
 		cgoModuleFile:        "module example.com/unused\n\ngo 1.25\n",
 		ownershipAppSource:   "package app\nfunc Parent() {}\n",
@@ -73,7 +73,7 @@ func TestE2EUnusedChildOwnership(t *testing.T) {
 }
 
 func TestE2ERelocationIntoGlobalPkg(t *testing.T) {
-	root := t.TempDir()
+	root := canonicalTempDir(t)
 	writeOwnershipFiles(t, root, map[string]string{
 		cgoModuleFile:         "module example.com/relocate\n\ngo 1.25\n",
 		ownershipAppSource:    "package app\n",

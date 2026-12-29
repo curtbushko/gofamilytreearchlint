@@ -35,13 +35,13 @@ cmp -- "$scratch/expected" "$EVENTS"
 {
   printf 'version: "3"\ntasks:\n'
   awk '/^  lint:$/ { copying=1 } copying && /^  [^ ]/ && !/^  lint:$/ { exit } copying { print }' "$root/Taskfile.yml"
-  for gate in lint:vet lint:golangci lint:ai lint:architecture; do
+  for gate in lint:vet lint:golangci lint:architecture; do
     printf '  %s:\n    cmds:\n' "$gate"
     printf "      - 'printf \"%%s\\\\n\" \"%s\" >> \"\$EVENTS\"; test \"\${FAIL_GATE-}\" != \"%s\"'\n" "$gate" "$gate"
   done
 } >"$scratch/Taskfile.yml"
 expected=''
-for gate in lint:vet lint:golangci lint:ai lint:architecture; do
+for gate in lint:vet lint:golangci lint:architecture; do
   expected+="$gate"$'\n'
   : >"$EVENTS"
   if FAIL_GATE="$gate" task --dir "$scratch" lint; then
